@@ -583,40 +583,35 @@
       }
 
       async function 執行儲存功課() {
-        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
-        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
+  const 儲存按鈕 = document.getElementById("儲存功課按鈕");
+  const 重啟按鈕 = document.getElementById("清空重啟按鈕");
 
-        try {
-          const 資料 = 收集功課資料();
+  try {
+    const 資料 = 收集功課資料();
 
-          儲存按鈕.disabled = true;
-          儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
-          重啟按鈕.style.display = "none";
-          顯示狀態("", "");
+    儲存按鈕.disabled = true;
+    儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
+    重啟按鈕.style.display = "none";
+    顯示狀態("", "");
 
-          const resp = await fetch(GAS_WEB_APP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(資料)
-          });
+    await fetch(GAS_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(資料)
+    });
 
-          const result = await resp.json();
-          if (!resp.ok || !result.ok) {
-            throw new Error(result.error || "寫入試算表失敗");
-          }
+    儲存按鈕.textContent = "✅ 已儲存";
+    重啟按鈕.style.display = "block";
+    歷史資料快取 = [];
+    顯示狀態("success", "功課已送出至「功課紀錄」試算表！若要填寫下一份，請點選下方「清空並寫下一份功課」。");
 
-          儲存按鈕.textContent = "✅ 已儲存";
-          重啟按鈕.style.display = "block";
-          歷史資料快取 = [];
-          顯示狀態("success", (result.message || "功課已儲存！") + "若要填寫下一份，請點選下方「清空並寫下一份功課」。");
-
-        } catch (錯誤) {
-          儲存按鈕.disabled = false;
-          儲存按鈕.textContent = "💾 儲存功課";
-          顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
-        }
-      }
-
+  } catch (錯誤) {
+    儲存按鈕.disabled = false;
+    儲存按鈕.textContent = "💾 儲存功課";
+    顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
+  }
+}
       function 清空並寫下一份() {
         if (!confirm("確定要清空目前填寫的內容並開始下一份功課嗎？")) {
           return;
