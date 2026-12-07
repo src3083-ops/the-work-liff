@@ -142,6 +142,71 @@
       margin-top: 14px;
     }
 
+    .pick-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 6px;
+    }
+
+    .pick-btn {
+      width: auto;
+      display: inline-block;
+      padding: 7px 12px;
+      margin: 0;
+      font-size: 13px;
+      font-weight: bold;
+      border-radius: 8px;
+      background: #eef6f1;
+      color: #2c5e45;
+      border: 1px solid #b9d2c2;
+    }
+
+    .pick-btn:hover:not(:disabled) {
+      background: #dceee3;
+    }
+
+    .guide-box {
+      background: #f4f9f6;
+      border-left: 4px solid #36845e;
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      margin: 8px 0 12px;
+      font-size: 13.5px;
+      color: #3b5245;
+      line-height: 1.7;
+    }
+
+    .guide-box ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+
+    .draft-banner {
+      display: none;
+      background: #fff9e6;
+      border: 1px solid #ebd28a;
+      color: #6b5308;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .draft-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .draft-actions button {
+      margin: 0;
+      padding: 8px 12px;
+      font-size: 14px;
+      width: auto;
+    }
+
     .status-msg {
       margin-top: 14px;
       padding: 12px;
@@ -265,6 +330,14 @@
     <!-- 填寫表單區 -->
     <div id="功課表單" style="display:none; text-align:left; margin-top:16px;">
 
+      <div id="草稿提示列" class="draft-banner">
+        <div>💾 偵測到上次尚未送出的功課草稿，是否要還原？</div>
+        <div class="draft-actions">
+          <button type="button" class="primary" onclick="還原草稿()">還原草稿</button>
+          <button type="button" class="secondary" onclick="捨棄草稿()">捨棄草稿</button>
+        </div>
+      </div>
+
       <h2>第一題：批評鄰人</h2>
       <p>在這個情況裡，誰讓你感到憤怒、困惑、受傷、傷心或失望？為什麼？</p>
 
@@ -310,7 +383,16 @@
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
       <h2>🌿 四個提問</h2>
-      <p>請從前面六道題目的答案中，選擇一個讓你感到困擾的念頭。</p>
+      <p>請從前面六道題目的答案中，選擇一個讓你感到困擾的念頭（可點下方按鈕快速帶入，或自行輸入）。</p>
+
+      <div class="pick-bar" aria-label="從前面六題帶入念頭">
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('批評原因')">帶入第1題原因</button>
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('想要改變')">帶入第2題改變</button>
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('給對方建議')">帶入第3題建議</button>
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('需要對方')">帶入第4題需要</button>
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('對方評價')">帶入第5題評價</button>
+        <button type="button" class="pick-btn" onclick="帶入題目念頭('不想再經歷')">帶入第6題不想再經歷</button>
+      </div>
 
       <label for="原始念頭">我要探究的念頭 *</label>
       <textarea id="原始念頭" rows="3" placeholder="例如：他不尊重我。"></textarea>
@@ -337,21 +419,37 @@
       </select>
 
       <h3>第一問：那是真的嗎？</h3>
-      <select id="第一問">
+      <select id="第一問" onchange="更新跳題狀態()">
         <option value="">請選擇</option>
         <option value="是">是</option>
         <option value="不是">不是</option>
       </select>
 
-      <h3>第二問：你能完全確定那是真的嗎？</h3>
-      <select id="第二問">
-        <option value="">請選擇</option>
-        <option value="是">是</option>
-        <option value="不是">不是</option>
-      </select>
+      <div id="第二問區塊">
+        <h3>第二問：你能完全確定那是真的嗎？</h3>
+        <select id="第二問">
+          <option value="">請選擇</option>
+          <option value="是">是</option>
+          <option value="不是">不是</option>
+        </select>
+      </div>
+
+      <div id="跳題提示" class="guide-box" style="display:none;">
+        第一問回答「不是」，已為你跳過第二問，可直接進入第三問深入觀察。
+      </div>
 
       <h3>第三問：當你相信那個念頭時，你會怎麼反應？</h3>
-      <textarea id="第三問" rows="4" placeholder="例如：我感到生氣、委屈，不想再跟他說話。"></textarea>
+      <div class="guide-box">
+        <div>觀察自己當下的狀態（不必勉強全填，挑有感的寫即可）：</div>
+        <ul>
+          <li>我的身體有什麼感覺？</li>
+          <li>我產生了什麼情緒？</li>
+          <li>我如何對待對方？</li>
+          <li>我如何對待自己？</li>
+          <li>這個念頭帶給我平靜，還是壓力？</li>
+        </ul>
+      </div>
+      <textarea id="第三問" rows="5" placeholder="例如：我感到生氣、委屈，肩膀緊繃，不想再跟他說話。"></textarea>
 
       <h3>第四問：沒有那個念頭，你會是誰？</h3>
       <textarea id="第四問" rows="4" placeholder="例如：我會比較平靜，也願意聆聽對方。"></textarea>
@@ -359,7 +457,7 @@
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
       <h2>🌿 反轉念頭與具體實例</h2>
-      <p>請將原始念頭反轉，並尋找生活中真實發生過的具體例子。</p>
+      <p>請將原始念頭反轉，並尋找生活中真實發生過的具體例子（不必勉強認同反轉念頭，而是探索其他觀點）。</p>
 
       <h3>反轉一：轉向對方</h3>
       <label for="反轉1">我的反轉念頭</label>
@@ -381,6 +479,15 @@
 
       <label for="反轉3實例">支持這個反轉的具體實例</label>
       <textarea id="反轉3實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+
+      <h3>第六題特殊反轉（我再也不要……）</h3>
+      <p>練習不再因為害怕某件事情發生而提前陷入痛苦，試著寫出「我願意……」與「我期待……」。</p>
+
+      <label for="反轉6我願意">反轉：我願意……</label>
+      <textarea id="反轉6我願意" rows="2" placeholder="例如：我願意再次經歷他不尊重我的情況。"></textarea>
+
+      <label for="反轉6我期待">反轉：我期待……</label>
+      <textarea id="反轉6我期待" rows="2" placeholder="例如：我期待再次遇到這樣的情況，藉此觀察自己的念頭。"></textarea>
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
@@ -458,6 +565,7 @@
       const LIFF_ID = "2013028940-dGSRRz4D";
       // 請替換為你的 Google Apps Script 網頁應用程式網址（結尾為 /exec）
       const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlwPiUTYC-5pzIQJ1-kudg-DX0TfFirIDvq3jvzu8OkwtHyVJzMK9Gb-b4eEQXS-_s/exec";
+      const DRAFT_STORAGE_KEY = "the_work_draft_v1";
 
       let 目前使用者 = {
         userId: "",
@@ -486,15 +594,26 @@
         "反轉2實例",
         "反轉3",
         "反轉3實例",
+        "反轉6我願意",
+        "反轉6我期待",
         "反轉後情緒",
         "反轉後強度",
         "反轉心得"
       ];
 
       let 歷史資料快取 = [];
+      let 暫存草稿物件 = null;
 
       window.addEventListener("DOMContentLoaded", async function() {
         const 標籤 = document.getElementById("使用者狀態標籤");
+
+        欄位清單.forEach(function(欄位) {
+          const 元素 = document.getElementById(欄位);
+          if (元素) {
+            元素.addEventListener("input", 儲存草稿到本機);
+            元素.addEventListener("change", 儲存草稿到本機);
+          }
+        });
 
         try {
           if (typeof liff === "undefined") {
@@ -523,10 +642,119 @@
         }
       });
 
+      function 取得草稿儲存鍵() {
+        const uid = 目前使用者.userId || "default";
+        return DRAFT_STORAGE_KEY + "_" + uid;
+      }
+
+      function 儲存草稿到本機() {
+        try {
+          const 草稿 = {};
+          let 有內容 = false;
+          欄位清單.forEach(function(欄位) {
+            const 元素 = document.getElementById(欄位);
+            const 值 = 元素 ? 元素.value : "";
+            草稿[欄位] = 值;
+            if (值 && String(值).trim() !== "") {
+              有內容 = true;
+            }
+          });
+          if (!有內容) {
+            localStorage.removeItem(取得草稿儲存鍵());
+            return;
+          }
+          localStorage.setItem(取得草稿儲存鍵(), JSON.stringify({
+            savedAt: new Date().toISOString(),
+            data: 草稿
+          }));
+        } catch (e) {
+          // 忽略儲存空間限制錯誤
+        }
+      }
+
+      function 清除本機草稿() {
+        暫存草稿物件 = null;
+        document.getElementById("草稿提示列").style.display = "none";
+        try {
+          localStorage.removeItem(取得草稿儲存鍵());
+        } catch (e) {
+          // 忽略錯誤
+        }
+      }
+
+      function 檢查草稿() {
+        try {
+          const raw = localStorage.getItem(取得草稿儲存鍵());
+          if (!raw) {
+            document.getElementById("草稿提示列").style.display = "none";
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.data) {
+            暫存草稿物件 = parsed.data;
+            document.getElementById("草稿提示列").style.display = "block";
+          }
+        } catch (e) {
+          document.getElementById("草稿提示列").style.display = "none";
+        }
+      }
+
+      function 還原草稿() {
+        if (!暫存草稿物件) return;
+        欄位清單.forEach(function(欄位) {
+          const 元素 = document.getElementById(欄位);
+          if (元素 && Object.prototype.hasOwnProperty.call(暫存草稿物件, 欄位)) {
+            元素.value = 暫存草稿物件[欄位] || "";
+          }
+        });
+        更新跳題狀態();
+        document.getElementById("草稿提示列").style.display = "none";
+        顯示狀態("success", "已還原上次暫存的草稿。");
+      }
+
+      function 捨棄草稿() {
+        清除本機草稿();
+      }
+
+      function 帶入題目念頭(來源欄位) {
+        const 來源元素 = document.getElementById(來源欄位);
+        const 念頭元素 = document.getElementById("原始念頭");
+        if (!來源元素 || !念頭元素) return;
+
+        const 文字 = 來源元素.value.trim();
+        if (!文字) {
+          顯示狀態("error", "該題目目前還沒有填寫內容，請先填寫或手動輸入念頭。");
+          return;
+        }
+
+        念頭元素.value = 文字;
+        顯示狀態("", "");
+        儲存草稿到本機();
+        念頭元素.focus();
+      }
+
+      function 更新跳題狀態() {
+        const 第一問值 = document.getElementById("第一問").value;
+        const 第二問區塊 = document.getElementById("第二問區塊");
+        const 第二問元素 = document.getElementById("第二問");
+        const 跳題提示 = document.getElementById("跳題提示");
+
+        if (第一問值 === "不是") {
+          第二問區塊.style.display = "none";
+          第二問元素.value = "";
+          跳題提示.style.display = "block";
+        } else {
+          第二問區塊.style.display = "block";
+          跳題提示.style.display = "none";
+        }
+      }
+
       function 開始功課() {
         document.getElementById("首頁按鈕區").style.display = "none";
         document.getElementById("歷史紀錄區").style.display = "none";
         document.getElementById("功課表單").style.display = "block";
+        更新跳題狀態();
+        檢查草稿();
         顯示狀態("", "");
       }
 
@@ -583,35 +811,37 @@
       }
 
       async function 執行儲存功課() {
-  const 儲存按鈕 = document.getElementById("儲存功課按鈕");
-  const 重啟按鈕 = document.getElementById("清空重啟按鈕");
+        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
+        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
 
-  try {
-    const 資料 = 收集功課資料();
+        try {
+          const 資料 = 收集功課資料();
 
-    儲存按鈕.disabled = true;
-    儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
-    重啟按鈕.style.display = "none";
-    顯示狀態("", "");
+          儲存按鈕.disabled = true;
+          儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
+          重啟按鈕.style.display = "none";
+          顯示狀態("", "");
 
-    await fetch(GAS_WEB_APP_URL, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(資料)
-    });
+          await fetch(GAS_WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(資料)
+          });
 
-    儲存按鈕.textContent = "✅ 已儲存";
-    重啟按鈕.style.display = "block";
-    歷史資料快取 = [];
-    顯示狀態("success", "功課已送出至「功課紀錄」試算表！若要填寫下一份，請點選下方「清空並寫下一份功課」。");
+          清除本機草稿();
+          儲存按鈕.textContent = "✅ 已儲存";
+          重啟按鈕.style.display = "block";
+          歷史資料快取 = [];
+          顯示狀態("success", "功課已送出至「功課紀錄」試算表！若要填寫下一份，請點選下方「清空並寫下一份功課」。");
 
-  } catch (錯誤) {
-    儲存按鈕.disabled = false;
-    儲存按鈕.textContent = "💾 儲存功課";
-    顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
-  }
-}
+        } catch (錯誤) {
+          儲存按鈕.disabled = false;
+          儲存按鈕.textContent = "💾 儲存功課";
+          顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
+        }
+      }
+
       function 清空並寫下一份() {
         if (!confirm("確定要清空目前填寫的內容並開始下一份功課嗎？")) {
           return;
@@ -623,6 +853,9 @@
             元素.value = "";
           }
         });
+
+        清除本機草稿();
+        更新跳題狀態();
 
         const 儲存按鈕 = document.getElementById("儲存功課按鈕");
         const 重啟按鈕 = document.getElementById("清空重啟按鈕");
@@ -709,45 +942,3 @@
         容器.innerHTML = 篩選後.map(function(item, idx) {
           const 前強度 = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
           const 後強度 = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
-
-          return `
-            <div class="history-card">
-              <div class="history-meta">
-                <span>📅 ${跳脫HTML(item.日期 || item.建立時間)} ｜ 👤 對象：${跳脫HTML(item.對象姓名 || "未填")}</span>
-                <span class="score-badge">困擾度：${跳脫HTML(前強度)} → ${跳脫HTML(後強度)}</span>
-              </div>
-              <div class="history-thought">💭 ${跳脫HTML(item.原始念頭 || "（未填寫原始念頭）")}</div>
-              <div style="font-size:13px; color:#5b6e63;">
-                情緒變化：${跳脫HTML(item.反轉前情緒 || "—")} → ${跳脫HTML(item.反轉後情緒 || "—")}
-              </div>
-              <button type="button" class="detail-btn" onclick="切換詳情(${idx})">
-                展開／收合完整內容
-              </button>
-              <div id="詳情_${idx}" class="detail-box">
-                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${跳脫HTML(item.批評原因)}</div>
-                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${跳脫HTML(item.想要改變)}</div>
-                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${跳脫HTML(item.給對方建議)}</div>
-                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${跳脫HTML(item.需要對方)}</div>
-                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${跳脫HTML(item.對方評價)}</div>
-                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${跳脫HTML(item.不想再經歷)}</div>
-                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${跳脫HTML(item.第一問)}<br>2. 能完全確定嗎？${跳脫HTML(item.第二問)}<br>3. 相信時的反應：${跳脫HTML(item.第三問)}<br>4. 沒有念頭時你是誰：${跳脫HTML(item.第四問)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${跳脫HTML(item.反轉1)}<br>實例：${跳脫HTML(item.反轉1實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${跳脫HTML(item.反轉2)}<br>實例：${跳脫HTML(item.反轉2實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${跳脫HTML(item.反轉3)}<br>實例：${跳脫HTML(item.反轉3實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${跳脫HTML(item.反轉心得)}</div>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    </script>
-
-    <div class="note">
-      看見自己的念頭<br>
-      質疑讓自己痛苦的想法<br>
-      從不同角度重新理解事情
-    </div>
-
-  </div>
-</body>
-</html>
