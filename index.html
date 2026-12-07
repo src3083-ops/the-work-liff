@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta charset="UTF-8">
   <title>批評鄰人・反轉功課</title>
-  <!-- 引入 LINE LIFF SDK -->
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
   <style>
@@ -306,7 +305,7 @@
 </head>
 
 <body>
-  <div class="container" id="頂部容器">
+  <div class="container" id="topContainer">
 
     <h1>🌿 批評鄰人・反轉功課</h1>
 
@@ -315,26 +314,25 @@
       四個提問・反轉念頭・找回內心平靜
     </div>
 
-    <div class="user-badge" id="使用者狀態標籤">⏳ 正在識別 LINE 身分……</div>
+    <div class="user-badge" id="userBadge">⏳ 正在識別 LINE 身分……</div>
 
-    <div id="首頁按鈕區">
-      <button type="button" class="primary" id="開始功課按鈕" onclick="開始功課()">
+    <div id="homeButtons">
+      <button type="button" class="primary" id="startBtn" onclick="openForm()">
         ✍️ 開始新的功課
       </button>
 
-      <button type="button" class="secondary" id="查看歷史按鈕" onclick="開啟歷史紀錄()">
+      <button type="button" class="secondary" id="historyBtn" onclick="openHistory()">
         📖 查看我的歷史紀錄
       </button>
     </div>
 
-    <!-- 填寫表單區 -->
-    <div id="功課表單" style="display:none; text-align:left; margin-top:16px;">
+    <div id="formSection" style="display:none; text-align:left; margin-top:16px;">
 
-      <div id="草稿提示列" class="draft-banner">
+      <div id="draftBanner" class="draft-banner">
         <div>💾 偵測到上次尚未送出的功課草稿，是否要還原？</div>
         <div class="draft-actions">
-          <button type="button" class="primary" onclick="還原草稿()">還原草稿</button>
-          <button type="button" class="secondary" onclick="捨棄草稿()">捨棄草稿</button>
+          <button type="button" class="primary" onclick="restoreDraft()">還原草稿</button>
+          <button type="button" class="secondary" onclick="discardDraft()">捨棄草稿</button>
         </div>
       </div>
 
@@ -386,12 +384,12 @@
       <p>請從前面六道題目的答案中，選擇一個讓你感到困擾的念頭（可點下方按鈕快速帶入，或自行輸入）。</p>
 
       <div class="pick-bar" aria-label="從前面六題帶入念頭">
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('批評原因')">帶入第1題原因</button>
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('想要改變')">帶入第2題改變</button>
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('給對方建議')">帶入第3題建議</button>
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('需要對方')">帶入第4題需要</button>
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('對方評價')">帶入第5題評價</button>
-        <button type="button" class="pick-btn" onclick="帶入題目念頭('不想再經歷')">帶入第6題不想再經歷</button>
+        <button type="button" class="pick-btn" onclick="pickThought('批評原因')">帶入第1題原因</button>
+        <button type="button" class="pick-btn" onclick="pickThought('想要改變')">帶入第2題改變</button>
+        <button type="button" class="pick-btn" onclick="pickThought('給對方建議')">帶入第3題建議</button>
+        <button type="button" class="pick-btn" onclick="pickThought('需要對方')">帶入第4題需要</button>
+        <button type="button" class="pick-btn" onclick="pickThought('對方評價')">帶入第5題評價</button>
+        <button type="button" class="pick-btn" onclick="pickThought('不想再經歷')">帶入第6題不想再經歷</button>
       </div>
 
       <label for="原始念頭">我要探究的念頭 *</label>
@@ -419,13 +417,13 @@
       </select>
 
       <h3>第一問：那是真的嗎？</h3>
-      <select id="第一問" onchange="更新跳題狀態()">
+      <select id="第一問" onchange="updateQuestionFlow()">
         <option value="">請選擇</option>
         <option value="是">是</option>
         <option value="不是">不是</option>
       </select>
 
-      <div id="第二問區塊">
+      <div id="q2Block">
         <h3>第二問：你能完全確定那是真的嗎？</h3>
         <select id="第二問">
           <option value="">請選擇</option>
@@ -434,7 +432,7 @@
         </select>
       </div>
 
-      <div id="跳題提示" class="guide-box" style="display:none;">
+      <div id="skipHint" class="guide-box" style="display:none;">
         第一問回答「不是」，已為你跳過第二問，可直接進入第三問深入觀察。
       </div>
 
@@ -517,45 +515,44 @@
 
       <button type="button"
               class="primary"
-              id="儲存功課按鈕"
-              onclick="執行儲存功課()"
+              id="saveBtn"
+              onclick="submitForm()"
               style="margin-top:26px;">
         💾 儲存功課
       </button>
 
       <button type="button"
               class="reset-btn"
-              id="清空重啟按鈕"
-              onclick="清空並寫下一份()"
+              id="resetBtn"
+              onclick="resetForm()"
               style="display:none;">
         📝 清空並寫下一份功課
       </button>
 
       <button type="button"
               class="secondary"
-              onclick="回到首頁()">
+              onclick="goHome()">
         🏠 返回首頁
       </button>
 
-      <div id="狀態提示" class="status-msg"></div>
+      <div id="statusMsg" class="status-msg"></div>
     </div>
 
-    <!-- 歷史紀錄區 -->
-    <div id="歷史紀錄區" style="display:none; text-align:left; margin-top:16px;">
+    <div id="historySection" style="display:none; text-align:left; margin-top:16px;">
       <h2>📖 我的歷史功課</h2>
 
       <input type="search"
-             id="歷史搜尋框"
+             id="historySearch"
              placeholder="搜尋對象、念頭、情緒或心得……"
-             oninput="渲染歷史列表()"
+             oninput="renderHistory()"
              style="margin-bottom:14px;">
 
-      <div id="歷史狀態文字" style="font-size:14px; color:#6b7d72; margin-bottom:14px;"></div>
-      <div id="歷史列表容器"></div>
+      <div id="historyStatus" style="font-size:14px; color:#6b7d72; margin-bottom:14px;"></div>
+      <div id="historyList"></div>
 
       <button type="button"
               class="secondary"
-              onclick="回到首頁()"
+              onclick="goHome()"
               style="margin-top:20px;">
         🏠 返回首頁
       </button>
@@ -563,16 +560,10 @@
 
     <script>
       const LIFF_ID = "2013028940-dGSRRz4D";
-      // 請替換為你的 Google Apps Script 網頁應用程式網址（結尾為 /exec）
       const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlwPiUTYC-5pzIQJ1-kudg-DX0TfFirIDvq3jvzu8OkwtHyVJzMK9Gb-b4eEQXS-_s/exec";
-      const DRAFT_STORAGE_KEY = "the_work_draft_v1";
+      const DRAFT_KEY_PREFIX = "the_work_draft_v1_";
 
-      let 目前使用者 = {
-        userId: "",
-        displayName: ""
-      };
-
-      const 欄位清單 = [
+      const FIELD_IDS = [
         "對象姓名",
         "情緒",
         "原始念頭",
@@ -601,305 +592,320 @@
         "反轉心得"
       ];
 
-      let 歷史資料快取 = [];
-      let 暫存草稿物件 = null;
+      let currentUser = {
+        userId: "",
+        displayName: ""
+      };
 
-      window.addEventListener("DOMContentLoaded", async function() {
-        const 標籤 = document.getElementById("使用者狀態標籤");
+      let historyCache = [];
+      let pendingDraft = null;
 
-        欄位清單.forEach(function(欄位) {
-          const 元素 = document.getElementById(欄位);
-          if (元素) {
-            元素.addEventListener("input", 儲存草稿到本機);
-            元素.addEventListener("change", 儲存草稿到本機);
+      function setBadgeText(text) {
+        const badge = document.getElementById("userBadge");
+        if (badge) badge.textContent = text;
+      }
+
+      function initDraftListeners() {
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener("input", saveDraft);
+            el.addEventListener("change", saveDraft);
           }
         });
+      }
 
+      async function initLiffSafe() {
         try {
           if (typeof liff === "undefined") {
-            throw new Error("LIFF SDK 未載入");
+            currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
+            setBadgeText("🌐 外部瀏覽器模式（建議從 LINE 開啟）");
+            return;
           }
 
-          await liff.init({ liffId: LIFF_ID });
+          const initPromise = liff.init({ liffId: LIFF_ID });
+          const timeoutPromise = new Promise(function(_, reject) {
+            setTimeout(function() {
+              reject(new Error("LIFF 初始化逾時"));
+            }, 8000);
+          });
+
+          await Promise.race([initPromise, timeoutPromise]);
 
           if (!liff.isInClient() && !liff.isLoggedIn()) {
-            目前使用者.userId = "guest_browser";
-            目前使用者.displayName = "外部瀏覽器訪客";
-            標籤.textContent = "🌐 外部瀏覽器模式（建議從 LINE 開啟）";
+            currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
+            setBadgeText("🌐 外部瀏覽器模式（建議從 LINE 開啟）");
             return;
           }
 
           const profile = await liff.getProfile();
-          目前使用者.userId = profile.userId || "";
-          目前使用者.displayName = profile.displayName || "";
-          標籤.textContent = "🟢 LINE 登入身分：" + (目前使用者.displayName || "已登入使用者");
-
+          currentUser.userId = (profile && profile.userId) ? profile.userId : "";
+          currentUser.displayName = (profile && profile.displayName) ? profile.displayName : "";
+          setBadgeText("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者"));
         } catch (err) {
-          const 訊息 = (err && err.message) ? err.message : String(err);
-          目前使用者.userId = "liff_error";
-          目前使用者.displayName = "身分未取得";
-          標籤.textContent = "⚠️ 身分未取得：" + 訊息;
+          const msg = (err && err.message) ? err.message : String(err);
+          currentUser = { userId: "liff_error", displayName: "身分未取得" };
+          setBadgeText("⚠️ 身分未取得：" + msg);
         }
+      }
+
+      window.addEventListener("DOMContentLoaded", function() {
+        initDraftListeners();
+        initLiffSafe();
       });
 
-      function 取得草稿儲存鍵() {
-        const uid = 目前使用者.userId || "default";
-        return DRAFT_STORAGE_KEY + "_" + uid;
+      function getDraftStorageKey() {
+        return DRAFT_KEY_PREFIX + (currentUser.userId || "default");
       }
 
-      function 儲存草稿到本機() {
+      function saveDraft() {
         try {
-          const 草稿 = {};
-          let 有內容 = false;
-          欄位清單.forEach(function(欄位) {
-            const 元素 = document.getElementById(欄位);
-            const 值 = 元素 ? 元素.value : "";
-            草稿[欄位] = 值;
-            if (值 && String(值).trim() !== "") {
-              有內容 = true;
+          if (typeof localStorage === "undefined") return;
+          const payload = {};
+          let hasValue = false;
+          FIELD_IDS.forEach(function(id) {
+            const el = document.getElementById(id);
+            const val = el ? el.value : "";
+            payload[id] = val;
+            if (val && String(val).trim() !== "") {
+              hasValue = true;
             }
           });
-          if (!有內容) {
-            localStorage.removeItem(取得草稿儲存鍵());
+          if (!hasValue) {
+            localStorage.removeItem(getDraftStorageKey());
             return;
           }
-          localStorage.setItem(取得草稿儲存鍵(), JSON.stringify({
+          localStorage.setItem(getDraftStorageKey(), JSON.stringify({
             savedAt: new Date().toISOString(),
-            data: 草稿
+            data: payload
           }));
-        } catch (e) {
-          // 忽略儲存空間限制錯誤
-        }
+        } catch (e) {}
       }
 
-      function 清除本機草稿() {
-        暫存草稿物件 = null;
-        document.getElementById("草稿提示列").style.display = "none";
+      function clearDraft() {
+        pendingDraft = null;
+        const banner = document.getElementById("draftBanner");
+        if (banner) banner.style.display = "none";
         try {
-          localStorage.removeItem(取得草稿儲存鍵());
-        } catch (e) {
-          // 忽略錯誤
-        }
+          if (typeof localStorage !== "undefined") {
+            localStorage.removeItem(getDraftStorageKey());
+          }
+        } catch (e) {}
       }
 
-      function 檢查草稿() {
+      function checkDraft() {
+        const banner = document.getElementById("draftBanner");
+        if (!banner) return;
         try {
-          const raw = localStorage.getItem(取得草稿儲存鍵());
+          if (typeof localStorage === "undefined") {
+            banner.style.display = "none";
+            return;
+          }
+          const raw = localStorage.getItem(getDraftStorageKey());
           if (!raw) {
-            document.getElementById("草稿提示列").style.display = "none";
+            banner.style.display = "none";
             return;
           }
           const parsed = JSON.parse(raw);
           if (parsed && parsed.data) {
-            暫存草稿物件 = parsed.data;
-            document.getElementById("草稿提示列").style.display = "block";
+            pendingDraft = parsed.data;
+            banner.style.display = "block";
+          } else {
+            banner.style.display = "none";
           }
         } catch (e) {
-          document.getElementById("草稿提示列").style.display = "none";
+          banner.style.display = "none";
         }
       }
 
-      function 還原草稿() {
-        if (!暫存草稿物件) return;
-        欄位清單.forEach(function(欄位) {
-          const 元素 = document.getElementById(欄位);
-          if (元素 && Object.prototype.hasOwnProperty.call(暫存草稿物件, 欄位)) {
-            元素.value = 暫存草稿物件[欄位] || "";
+      function restoreDraft() {
+        if (!pendingDraft) return;
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el && Object.prototype.hasOwnProperty.call(pendingDraft, id)) {
+            el.value = pendingDraft[id] || "";
           }
         });
-        更新跳題狀態();
-        document.getElementById("草稿提示列").style.display = "none";
-        顯示狀態("success", "已還原上次暫存的草稿。");
+        updateQuestionFlow();
+        const banner = document.getElementById("draftBanner");
+        if (banner) banner.style.display = "none";
+        showStatus("success", "已還原上次暫存的草稿。");
       }
 
-      function 捨棄草稿() {
-        清除本機草稿();
+      function discardDraft() {
+        clearDraft();
       }
 
-      function 帶入題目念頭(來源欄位) {
-        const 來源元素 = document.getElementById(來源欄位);
-        const 念頭元素 = document.getElementById("原始念頭");
-        if (!來源元素 || !念頭元素) return;
-
-        const 文字 = 來源元素.value.trim();
-        if (!文字) {
-          顯示狀態("error", "該題目目前還沒有填寫內容，請先填寫或手動輸入念頭。");
+      function pickThought(sourceId) {
+        const src = document.getElementById(sourceId);
+        const target = document.getElementById("原始念頭");
+        if (!src || !target) return;
+        const text = src.value.trim();
+        if (!text) {
+          showStatus("error", "該題目目前還沒有填寫內容，請先填寫或手動輸入念頭。");
           return;
         }
-
-        念頭元素.value = 文字;
-        顯示狀態("", "");
-        儲存草稿到本機();
-        念頭元素.focus();
+        target.value = text;
+        showStatus("", "");
+        saveDraft();
+        target.focus();
       }
 
-      function 更新跳題狀態() {
-        const 第一問值 = document.getElementById("第一問").value;
-        const 第二問區塊 = document.getElementById("第二問區塊");
-        const 第二問元素 = document.getElementById("第二問");
-        const 跳題提示 = document.getElementById("跳題提示");
+      function updateQuestionFlow() {
+        const q1 = document.getElementById("第一問");
+        const q2Block = document.getElementById("q2Block");
+        const q2 = document.getElementById("第二問");
+        const hint = document.getElementById("skipHint");
+        if (!q1 || !q2Block || !q2 || !hint) return;
 
-        if (第一問值 === "不是") {
-          第二問區塊.style.display = "none";
-          第二問元素.value = "";
-          跳題提示.style.display = "block";
+        if (q1.value === "不是") {
+          q2Block.style.display = "none";
+          q2.value = "";
+          hint.style.display = "block";
         } else {
-          第二問區塊.style.display = "block";
-          跳題提示.style.display = "none";
+          q2Block.style.display = "block";
+          hint.style.display = "none";
         }
       }
 
-      function 開始功課() {
-        document.getElementById("首頁按鈕區").style.display = "none";
-        document.getElementById("歷史紀錄區").style.display = "none";
-        document.getElementById("功課表單").style.display = "block";
-        更新跳題狀態();
-        檢查草稿();
-        顯示狀態("", "");
+      function openForm() {
+        document.getElementById("homeButtons").style.display = "none";
+        document.getElementById("historySection").style.display = "none";
+        document.getElementById("formSection").style.display = "block";
+        updateQuestionFlow();
+        checkDraft();
+        showStatus("", "");
       }
 
-      function 回到首頁() {
-        document.getElementById("功課表單").style.display = "none";
-        document.getElementById("歷史紀錄區").style.display = "none";
-        document.getElementById("首頁按鈕區").style.display = "block";
-        顯示狀態("", "");
-        document.getElementById("頂部容器").scrollIntoView({ behavior: "smooth" });
+      function goHome() {
+        document.getElementById("formSection").style.display = "none";
+        document.getElementById("historySection").style.display = "none";
+        document.getElementById("homeButtons").style.display = "block";
+        showStatus("", "");
+        document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
       }
 
-      function 顯示狀態(類型, 訊息) {
-        const 提示框 = document.getElementById("狀態提示");
-        提示框.className = "status-msg";
-        if (!訊息) {
-          提示框.style.display = "none";
-          提示框.textContent = "";
+      function showStatus(type, message) {
+        const box = document.getElementById("statusMsg");
+        if (!box) return;
+        box.className = "status-msg";
+        if (!message) {
+          box.style.display = "none";
+          box.textContent = "";
           return;
         }
-        if (類型 === "success") {
-          提示框.classList.add("status-success");
-        } else if (類型 === "error") {
-          提示框.classList.add("status-error");
-        }
-        提示框.textContent = 訊息;
-        提示框.style.display = "block";
+        if (type === "success") box.classList.add("status-success");
+        if (type === "error") box.classList.add("status-error");
+        box.textContent = message;
+        box.style.display = "block";
       }
 
-      function 收集功課資料() {
-        const 資料 = {};
-
-        欄位清單.forEach(function(欄位) {
-          const 元素 = document.getElementById(欄位);
-          if (!元素) {
-            throw new Error("找不到輸入欄位：" + 欄位);
-          }
-          資料[欄位] = 元素.value.trim();
+      function collectFormData() {
+        const data = {};
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (!el) throw new Error("找不到欄位：" + id);
+          data[id] = el.value.trim();
         });
 
-        if (!資料["對象姓名"]) {
+        if (!data["對象姓名"]) {
           throw new Error("請先填寫「我對誰感到不舒服？」");
         }
-        if (!資料["原始念頭"]) {
+        if (!data["原始念頭"]) {
           throw new Error("請先填寫「我要探究的念頭」");
         }
-        if (資料["反轉前強度"] === "") {
+        if (data["反轉前強度"] === "") {
           throw new Error("請選擇「反轉前目前困擾程度（0～10分）」");
         }
 
-        資料["事件情境"] = "";
-        資料["lineUserId"] = 目前使用者.userId;
-        資料["lineDisplayName"] = 目前使用者.displayName;
-        return 資料;
+        data["事件情境"] = "";
+        data["lineUserId"] = currentUser.userId;
+        data["lineDisplayName"] = currentUser.displayName;
+        return data;
       }
 
-      async function 執行儲存功課() {
-        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
-        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
+      async function submitForm() {
+        const saveBtn = document.getElementById("saveBtn");
+        const resetBtn = document.getElementById("resetBtn");
 
         try {
-          const 資料 = 收集功課資料();
-
-          儲存按鈕.disabled = true;
-          儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
-          重啟按鈕.style.display = "none";
-          顯示狀態("", "");
+          const data = collectFormData();
+          saveBtn.disabled = true;
+          saveBtn.textContent = "⏳ 正在儲存，請稍候……";
+          resetBtn.style.display = "none";
+          showStatus("", "");
 
           await fetch(GAS_WEB_APP_URL, {
             method: "POST",
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(資料)
+            body: JSON.stringify(data)
           });
 
-          清除本機草稿();
-          儲存按鈕.textContent = "✅ 已儲存";
-          重啟按鈕.style.display = "block";
-          歷史資料快取 = [];
-          顯示狀態("success", "功課已送出至「功課紀錄」試算表！若要填寫下一份，請點選下方「清空並寫下一份功課」。");
-
-        } catch (錯誤) {
-          儲存按鈕.disabled = false;
-          儲存按鈕.textContent = "💾 儲存功課";
-          顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
+          clearDraft();
+          saveBtn.textContent = "✅ 已儲存";
+          resetBtn.style.display = "block";
+          historyCache = [];
+          showStatus("success", "功課已送出至「功課紀錄」試算表！若要填寫下一份，請點選下方「清空並寫下一份功課」。");
+        } catch (err) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "💾 儲存功課";
+          showStatus("error", "儲存失敗：" + (err && err.message ? err.message : err));
         }
       }
 
-      function 清空並寫下一份() {
+      function resetForm() {
         if (!confirm("確定要清空目前填寫的內容並開始下一份功課嗎？")) {
           return;
         }
-
-        欄位清單.forEach(function(欄位) {
-          const 元素 = document.getElementById(欄位);
-          if (元素) {
-            元素.value = "";
-          }
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
         });
+        clearDraft();
+        updateQuestionFlow();
 
-        清除本機草稿();
-        更新跳題狀態();
-
-        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
-        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
-
-        儲存按鈕.disabled = false;
-        儲存按鈕.textContent = "💾 儲存功課";
-        重啟按鈕.style.display = "none";
-        顯示狀態("", "");
-
-        document.getElementById("頂部容器").scrollIntoView({ behavior: "smooth" });
+        const saveBtn = document.getElementById("saveBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 儲存功課";
+        resetBtn.style.display = "none";
+        showStatus("", "");
+        document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
       }
 
-      async function 開啟歷史紀錄() {
-        document.getElementById("首頁按鈕區").style.display = "none";
-        document.getElementById("功課表單").style.display = "none";
-        document.getElementById("歷史紀錄區").style.display = "block";
-        document.getElementById("歷史搜尋框").value = "";
+      async function openHistory() {
+        document.getElementById("homeButtons").style.display = "none";
+        document.getElementById("formSection").style.display = "none";
+        document.getElementById("historySection").style.display = "block";
+        document.getElementById("historySearch").value = "";
 
-        const 狀態文字 = document.getElementById("歷史狀態文字");
-        const 容器 = document.getElementById("歷史列表容器");
+        const statusEl = document.getElementById("historyStatus");
+        const listEl = document.getElementById("historyList");
 
-        if (歷史資料快取.length > 0) {
-          渲染歷史列表();
+        if (historyCache.length > 0) {
+          renderHistory();
           return;
         }
 
-        狀態文字.textContent = "⏳ 正在讀取你的歷史紀錄……";
-        容器.innerHTML = "";
+        statusEl.textContent = "⏳ 正在讀取你的歷史紀錄……";
+        listEl.innerHTML = "";
 
         try {
-          const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(目前使用者.userId || "");
+          const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
           const resp = await fetch(url);
           const result = await resp.json();
           if (!resp.ok || !result.ok) {
             throw new Error(result.error || "讀取歷史紀錄失敗");
           }
-          歷史資料快取 = Array.isArray(result.data) ? result.data : [];
-          渲染歷史列表();
-        } catch (錯誤) {
-          狀態文字.textContent = "❌ 讀取失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤);
+          historyCache = Array.isArray(result.data) ? result.data : [];
+          renderHistory();
+        } catch (err) {
+          statusEl.textContent = "❌ 讀取失敗：" + (err && err.message ? err.message : err);
         }
       }
 
-      function 跳脫HTML(str) {
+      function escapeHtml(str) {
         return String(str ?? "")
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
@@ -907,21 +913,20 @@
           .replace(/"/g, "&quot;");
       }
 
-      function 切換詳情(idx) {
-        const 詳情區 = document.getElementById("詳情_" + idx);
-        if (!詳情區) return;
-        const 目前顯示 = 詳情區.style.display === "block";
-        詳情區.style.display = 目前顯示 ? "none" : "block";
+      function toggleDetail(idx) {
+        const box = document.getElementById("detail_" + idx);
+        if (!box) return;
+        box.style.display = box.style.display === "block" ? "none" : "block";
       }
 
-      function 渲染歷史列表() {
-        const 關鍵字 = (document.getElementById("歷史搜尋框").value || "").trim().toLowerCase();
-        const 狀態文字 = document.getElementById("歷史狀態文字");
-        const 容器 = document.getElementById("歷史列表容器");
+      function renderHistory() {
+        const kw = (document.getElementById("historySearch").value || "").trim().toLowerCase();
+        const statusEl = document.getElementById("historyStatus");
+        const listEl = document.getElementById("historyList");
 
-        const 篩選後 = 歷史資料快取.filter(function(item) {
-          if (!關鍵字) return true;
-          const 組合文字 = [
+        const filtered = historyCache.filter(function(item) {
+          if (!kw) return true;
+          const combined = [
             item.日期,
             item.對象姓名,
             item.原始念頭,
@@ -929,46 +934,46 @@
             item.反轉後情緒,
             item.反轉心得
           ].join(" ").toLowerCase();
-          return 組合文字.indexOf(關鍵字) !== -1;
+          return combined.indexOf(kw) !== -1;
         });
 
-        狀態文字.textContent = "共 " + 篩選後.length + " 筆紀錄（你的總計：" + 歷史資料快取.length + " 筆）";
+        statusEl.textContent = "共 " + filtered.length + " 筆紀錄（你的總計：" + historyCache.length + " 筆）";
 
-        if (篩選後.length === 0) {
-          容器.innerHTML = "<p style='color:#777; text-align:center; padding:20px 0;'>目前沒有符合的功課紀錄。</p>";
+        if (filtered.length === 0) {
+          listEl.innerHTML = "<p style='color:#777; text-align:center; padding:20px 0;'>目前沒有符合的功課紀錄。</p>";
           return;
         }
 
-        容器.innerHTML = 篩選後.map(function(item, idx) {
-          const 前強度 = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
-          const 後強度 = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
+        listEl.innerHTML = filtered.map(function(item, idx) {
+          const beforeScore = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
+          const afterScore = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
 
           return `
             <div class="history-card">
               <div class="history-meta">
-                <span>📅 ${跳脫HTML(item.日期 || item.建立時間)} ｜ 👤 對象：${跳脫HTML(item.對象姓名 || "未填")}</span>
-                <span class="score-badge">困擾度：${跳脫HTML(前強度)} → ${跳脫HTML(後強度)}</span>
+                <span>📅 ${escapeHtml(item.日期 || item.建立時間)} ｜ 👤 對象：${escapeHtml(item.對象姓名 || "未填")}</span>
+                <span class="score-badge">困擾度：${escapeHtml(beforeScore)} → ${escapeHtml(afterScore)}</span>
               </div>
-              <div class="history-thought">💭 ${跳脫HTML(item.原始念頭 || "（未填寫原始念頭）")}</div>
+              <div class="history-thought">💭 ${escapeHtml(item.原始念頭 || "（未填寫原始念頭）")}</div>
               <div style="font-size:13px; color:#5b6e63;">
-                情緒變化：${跳脫HTML(item.反轉前情緒 || "—")} → ${跳脫HTML(item.反轉後情緒 || "—")}
+                情緒變化：${escapeHtml(item.反轉前情緒 || "—")} → ${escapeHtml(item.反轉後情緒 || "—")}
               </div>
-              <button type="button" class="detail-btn" onclick="切換詳情(${idx})">
+              <button type="button" class="detail-btn" onclick="toggleDetail(${idx})">
                 展開／收合完整內容
               </button>
-              <div id="詳情_${idx}" class="detail-box">
-                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${跳脫HTML(item.批評原因)}</div>
-                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${跳脫HTML(item.想要改變)}</div>
-                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${跳脫HTML(item.給對方建議)}</div>
-                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${跳脫HTML(item.需要對方)}</div>
-                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${跳脫HTML(item.對方評價)}</div>
-                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${跳脫HTML(item.不想再經歷)}</div>
-                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${跳脫HTML(item.第一問)}<br>2. 能完全確定嗎？${跳脫HTML(item.第二問)}<br>3. 相信時的反應：${跳脫HTML(item.第三問)}<br>4. 沒有念頭時你是誰：${跳脫HTML(item.第四問)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${跳脫HTML(item.反轉1)}<br>實例：${跳脫HTML(item.反轉1實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${跳脫HTML(item.反轉2)}<br>實例：${跳脫HTML(item.反轉2實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${跳脫HTML(item.反轉3)}<br>實例：${跳脫HTML(item.反轉3實例)}</div>
-                <div class="detail-item"><span class="detail-label">【第六題特殊反轉】</span><br>我願意：${跳脫HTML(item.反轉6我願意)}<br>我期待：${跳脫HTML(item.反轉6我期待)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${跳脫HTML(item.反轉心得)}</div>
+              <div id="detail_${idx}" class="detail-box">
+                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${escapeHtml(item.批評原因)}</div>
+                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${escapeHtml(item.想要改變)}</div>
+                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${escapeHtml(item.給對方建議)}</div>
+                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${escapeHtml(item.需要對方)}</div>
+                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${escapeHtml(item.對方評價)}</div>
+                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${escapeHtml(item.不想再經歷)}</div>
+                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${escapeHtml(item.第一問)}<br>2. 能完全確定嗎？${escapeHtml(item.第二問)}<br>3. 相信時的反應：${escapeHtml(item.第三問)}<br>4. 沒有念頭時你是誰：${escapeHtml(item.第四問)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${escapeHtml(item.反轉1)}<br>實例：${escapeHtml(item.反轉1實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${escapeHtml(item.反轉2)}<br>實例：${escapeHtml(item.反轉2實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${escapeHtml(item.反轉3)}<br>實例：${escapeHtml(item.反轉3實例)}</div>
+                <div class="detail-item"><span class="detail-label">【第六題特殊反轉】</span><br>我願意：${escapeHtml(item.反轉6我願意)}<br>我期待：${escapeHtml(item.反轉6我期待)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${escapeHtml(item.反轉心得)}</div>
               </div>
             </div>
           `;
