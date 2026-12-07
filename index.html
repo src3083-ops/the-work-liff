@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <title>批評鄰人・反轉功課</title>
+  <!-- 引入 LINE LIFF SDK -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, "Microsoft JhengHei", sans-serif;
+      background: #f4f7f5;
+      margin: 0;
+      padding: 16px;
+      color: #34483c;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 16px auto;
+      background: white;
+      padding: 26px 20px;
+      border-radius: 18px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 24px;
+      color: #317653;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      font-size: 19px;
+      color: #2c5e45;
+      margin-top: 26px;
+      margin-bottom: 10px;
+    }
+
+    h3 {
+      font-size: 16px;
+      color: #34483c;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: #777;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .user-badge {
+      display: inline-block;
+      background: #eef6f1;
+      color: #2c5e45;
+      border: 1px solid #cce0d4;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-bottom: 20px;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd8d0;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      color: #34483c;
+      background: #fff;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: #36845e;
+      box-shadow: 0 0 0 2px rgba(54, 132, 94, 0.12);
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+
+    button {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      margin: 12px 0;
+      border: none;
+      border-radius: 10px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      background: #36845e;
+      color: white;
+    }
+
+    .primary:hover:not(:disabled) {
+      background: #2c6e4e;
+    }
+
+    .secondary {
+      background: #e5f1e9;
+      color: #317653;
+    }
+
+    .secondary:hover:not(:disabled) {
+      background: #d5e8dc;
+    }
+
+    .reset-btn {
+      background: #eef4f0;
+      color: #2c5e45;
+      border: 1px solid #b9d2c2;
+      margin-top: 14px;
+    }
+
+    .status-msg {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      display: none;
+      text-align: center;
+    }
+
+    .status-success {
+      background: #e6f4ea;
+      color: #1e6b38;
+      border: 1px solid #a8dab5;
+    }
+
+    .status-error {
+      background: #fce8e6;
+      color: #a50e0e;
+      border: 1px solid #f6aea9;
+    }
+
+    .history-card {
+      border: 1px solid #dce8e0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fbfdfb;
+      text-align: left;
+    }
+
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: #6b7d72;
+      margin-bottom: 8px;
+    }
+
+    .score-badge {
+      background: #e5f1e9;
+      color: #2c5e45;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .history-thought {
+      font-size: 16px;
+      font-weight: bold;
+      color: #24362c;
+      margin: 6px 0 10px;
+      line-height: 1.5;
+    }
+
+    .detail-btn {
+      width: auto;
+      display: inline-block;
+      padding: 8px 14px;
+      margin: 6px 0 0;
+      font-size: 14px;
+      border-radius: 8px;
+      background: #eef4f0;
+      color: #2c5e45;
+    }
+
+    .detail-box {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed #cddbd2;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #3a4e42;
+      white-space: pre-line;
+    }
+
+    .detail-item {
+      margin-bottom: 8px;
+    }
+
+    .detail-label {
+      font-weight: bold;
+      color: #2c5e45;
+    }
+
+    .note {
+      font-size: 14px;
+      color: #888;
+      margin-top: 24px;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" id="頂部容器">
+
+    <h1>🌿 批評鄰人・反轉功課</h1>
+
+    <div class="subtitle">
+      拜倫・凱蒂 The Work<br>
+      四個提問・反轉念頭・找回內心平靜
+    </div>
+
+    <div class="user-badge" id="使用者狀態標籤">⏳ 正在識別 LINE 身分……</div>
+
+    <div id="首頁按鈕區">
+      <button type="button" class="primary" id="開始功課按鈕" onclick="開始功課()">
+        ✍️ 開始新的功課
+      </button>
+
+      <button type="button" class="secondary" id="查看歷史按鈕" onclick="開啟歷史紀錄()">
+        📖 查看我的歷史紀錄
+      </button>
+    </div>
+
+    <!-- 填寫表單區 -->
+    <div id="功課表單" style="display:none; text-align:left; margin-top:16px;">
+
+      <h2>第一題：批評鄰人</h2>
+      <p>在這個情況裡，誰讓你感到憤怒、困惑、受傷、傷心或失望？為什麼？</p>
+
+      <label for="對象姓名">我對誰感到不舒服？ *</label>
+      <input type="text" id="對象姓名" placeholder="例如：某位同事">
+
+      <label for="情緒">我的情緒</label>
+      <input type="text" id="情緒" placeholder="例如：生氣、失望、委屈">
+
+      <label for="批評原因">因為……</label>
+      <textarea id="批評原因" rows="4" placeholder="寫下讓你產生這個情緒的原因"></textarea>
+
+      <h2>第二題：想要對方改變什麼？</h2>
+      <p>在這個情況裡，你要他／她做怎樣的改變？你要他／她做些什麼？</p>
+
+      <label for="想要改變">我要對方……</label>
+      <textarea id="想要改變" rows="4" placeholder="例如：我要他認真聽我說話"></textarea>
+
+      <h2>第三題：給對方的建議</h2>
+      <p>在這個情況下，你想給他／她什麼樣的建議？</p>
+
+      <label for="給對方建議">他／她應該……或不應該……</label>
+      <textarea id="給對方建議" rows="4" placeholder="例如：他應該尊重我的意見。他不應該隨便批評別人。"></textarea>
+
+      <h2>第四題：我需要對方做什麼？</h2>
+      <p>在這個情況下，為了讓你高興，你需要他／她怎麼想、說、感覺或做？</p>
+
+      <label for="需要對方">我需要對方……</label>
+      <textarea id="需要對方" rows="4" placeholder="例如：我需要他認真聆聽我說話，理解我的感受。"></textarea>
+
+      <h2>第五題：你認為對方是怎樣的人？</h2>
+      <p>在這個情況下，你對他／她有什麼看法？請列出來，可以瑣碎和苛刻。</p>
+
+      <label for="對方評價">他／她是個怎樣的人？</label>
+      <textarea id="對方評價" rows="4" placeholder="例如：他很自私、不負責任、傲慢、不尊重別人。"></textarea>
+
+      <h2>第六題：我再也不想經歷什麼？</h2>
+      <p>關於這個人和這個情況，你再也不想經歷什麼？</p>
+
+      <label for="不想再經歷">我再也不要……</label>
+      <textarea id="不想再經歷" rows="4" placeholder="例如：我再也不要被他欺騙。我再也不要受到不尊重的對待。"></textarea>
+
+      <hr style="margin:32px 0; border:1px solid #e5eee8;">
+
+      <h2>🌿 四個提問</h2>
+      <p>請從前面六道題目的答案中，選擇一個讓你感到困擾的念頭。</p>
+
+      <label for="原始念頭">我要探究的念頭 *</label>
+      <textarea id="原始念頭" rows="3" placeholder="例如：他不尊重我。"></textarea>
+
+      <h3>🌤️ 反轉前的心情</h3>
+
+      <label for="反轉前情緒">現在的情緒</label>
+      <input type="text" id="反轉前情緒" placeholder="例如：生氣、委屈、失望">
+
+      <label for="反轉前強度">目前困擾程度（0～10分） *</label>
+      <select id="反轉前強度">
+        <option value="">請選擇</option>
+        <option value="0">0分－完全沒有困擾</option>
+        <option value="1">1分</option>
+        <option value="2">2分</option>
+        <option value="3">3分</option>
+        <option value="4">4分</option>
+        <option value="5">5分</option>
+        <option value="6">6分</option>
+        <option value="7">7分</option>
+        <option value="8">8分</option>
+        <option value="9">9分</option>
+        <option value="10">10分－非常強烈</option>
+      </select>
+
+      <h3>第一問：那是真的嗎？</h3>
+      <select id="第一問">
+        <option value="">請選擇</option>
+        <option value="是">是</option>
+        <option value="不是">不是</option>
+      </select>
+
+      <h3>第二問：你能完全確定那是真的嗎？</h3>
+      <select id="第二問">
+        <option value="">請選擇</option>
+        <option value="是">是</option>
+        <option value="不是">不是</option>
+      </select>
+
+      <h3>第三問：當你相信那個念頭時，你會怎麼反應？</h3>
+      <textarea id="第三問" rows="4" placeholder="例如：我感到生氣、委屈，不想再跟他說話。"></textarea>
+
+      <h3>第四問：沒有那個念頭，你會是誰？</h3>
+      <textarea id="第四問" rows="4" placeholder="例如：我會比較平靜，也願意聆聽對方。"></textarea>
+
+      <hr style="margin:32px 0; border:1px solid #e5eee8;">
+
+      <h2>🌿 反轉念頭與具體實例</h2>
+      <p>請將原始念頭反轉，並尋找生活中真實發生過的具體例子。</p>
+
+      <h3>反轉一：轉向對方</h3>
+      <label for="反轉1">我的反轉念頭</label>
+      <textarea id="反轉1" rows="3" placeholder="例如：我不尊重他。"></textarea>
+
+      <label for="反轉1實例">支持這個反轉的具體實例</label>
+      <textarea id="反轉1實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+
+      <h3>反轉二：轉向自己</h3>
+      <label for="反轉2">我的反轉念頭</label>
+      <textarea id="反轉2" rows="3" placeholder="例如：我不尊重我自己。"></textarea>
+
+      <label for="反轉2實例">支持這個反轉的具體實例</label>
+      <textarea id="反轉2實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+
+      <h3>反轉三：轉成相反</h3>
+      <label for="反轉3">我的反轉念頭</label>
+      <textarea id="反轉3" rows="3" placeholder="例如：他有尊重我。"></textarea>
+
+      <label for="反轉3實例">支持這個反轉的具體實例</label>
+      <textarea id="反轉3實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+
+      <hr style="margin:32px 0; border:1px solid #e5eee8;">
+
+      <h2>🌈 反轉後的心情</h2>
+
+      <label for="反轉後情緒">現在的情緒</label>
+      <input type="text" id="反轉後情緒" placeholder="例如：平靜、釋懷、放鬆">
+
+      <label for="反轉後強度">目前困擾程度（0～10分）</label>
+      <select id="反轉後強度">
+        <option value="">請選擇</option>
+        <option value="0">0分－完全沒有困擾</option>
+        <option value="1">1分</option>
+        <option value="2">2分</option>
+        <option value="3">3分</option>
+        <option value="4">4分</option>
+        <option value="5">5分</option>
+        <option value="6">6分</option>
+        <option value="7">7分</option>
+        <option value="8">8分</option>
+        <option value="9">9分</option>
+        <option value="10">10分－非常強烈</option>
+      </select>
+
+      <label for="反轉心得">這次功課的心得與發現</label>
+      <textarea id="反轉心得" rows="5" placeholder="例如：我發現自己也有類似的行為，現在比較能理解對方了。"></textarea>
+
+      <button type="button"
+              class="primary"
+              id="儲存功課按鈕"
+              onclick="執行儲存功課()"
+              style="margin-top:26px;">
+        💾 儲存功課
+      </button>
+
+      <button type="button"
+              class="reset-btn"
+              id="清空重啟按鈕"
+              onclick="清空並寫下一份()"
+              style="display:none;">
+        📝 清空並寫下一份功課
+      </button>
+
+      <button type="button"
+              class="secondary"
+              onclick="回到首頁()">
+        🏠 返回首頁
+      </button>
+
+      <div id="狀態提示" class="status-msg"></div>
+    </div>
+
+    <!-- 歷史紀錄區 -->
+    <div id="歷史紀錄區" style="display:none; text-align:left; margin-top:16px;">
+      <h2>📖 我的歷史功課</h2>
+
+      <input type="search"
+             id="歷史搜尋框"
+             placeholder="搜尋對象、念頭、情緒或心得……"
+             oninput="渲染歷史列表()"
+             style="margin-bottom:14px;">
+
+      <div id="歷史狀態文字" style="font-size:14px; color:#6b7d72; margin-bottom:14px;"></div>
+      <div id="歷史列表容器"></div>
+
+      <button type="button"
+              class="secondary"
+              onclick="回到首頁()"
+              style="margin-top:20px;">
+        🏠 返回首頁
+      </button>
+    </div>
+
+    <script>
+      const LIFF_ID = "2013028940-dGSRRz4D";
+      // 請替換為你的 Google Apps Script 網頁應用程式網址（結尾為 /exec）
+      const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw5RvqEzlyhuvEsV93qocZQcTLNa7_R1BXyPPw8MRr0RcvuDOHQfT4pEEsl3ZYMJ_Ep/exec";
+
+      let 目前使用者 = {
+        userId: "",
+        displayName: ""
+      };
+
+      const 欄位清單 = [
+        "對象姓名",
+        "情緒",
+        "原始念頭",
+        "反轉前情緒",
+        "反轉前強度",
+        "批評原因",
+        "想要改變",
+        "給對方建議",
+        "需要對方",
+        "對方評價",
+        "不想再經歷",
+        "第一問",
+        "第二問",
+        "第三問",
+        "第四問",
+        "反轉1",
+        "反轉1實例",
+        "反轉2",
+        "反轉2實例",
+        "反轉3",
+        "反轉3實例",
+        "反轉後情緒",
+        "反轉後強度",
+        "反轉心得"
+      ];
+
+      let 歷史資料快取 = [];
+
+      window.addEventListener("DOMContentLoaded", async function() {
+        const 標籤 = document.getElementById("使用者狀態標籤");
+
+        try {
+          if (typeof liff === "undefined") {
+            throw new Error("LIFF SDK 未載入");
+          }
+
+          await liff.init({ liffId: LIFF_ID });
+
+          if (!liff.isInClient() && !liff.isLoggedIn()) {
+            目前使用者.userId = "guest_browser";
+            目前使用者.displayName = "外部瀏覽器訪客";
+            標籤.textContent = "🌐 外部瀏覽器模式（建議從 LINE 開啟）";
+            return;
+          }
+
+          const profile = await liff.getProfile();
+          目前使用者.userId = profile.userId || "";
+          目前使用者.displayName = profile.displayName || "";
+          標籤.textContent = "🟢 LINE 登入身分：" + (目前使用者.displayName || "已登入使用者");
+
+        } catch (err) {
+          const 訊息 = (err && err.message) ? err.message : String(err);
+          目前使用者.userId = "liff_error";
+          目前使用者.displayName = "身分未取得";
+          標籤.textContent = "⚠️ 身分未取得：" + 訊息;
+        }
+      });
+
+      function 開始功課() {
+        document.getElementById("首頁按鈕區").style.display = "none";
+        document.getElementById("歷史紀錄區").style.display = "none";
+        document.getElementById("功課表單").style.display = "block";
+        顯示狀態("", "");
+      }
+
+      function 回到首頁() {
+        document.getElementById("功課表單").style.display = "none";
+        document.getElementById("歷史紀錄區").style.display = "none";
+        document.getElementById("首頁按鈕區").style.display = "block";
+        顯示狀態("", "");
+        document.getElementById("頂部容器").scrollIntoView({ behavior: "smooth" });
+      }
+
+      function 顯示狀態(類型, 訊息) {
+        const 提示框 = document.getElementById("狀態提示");
+        提示框.className = "status-msg";
+        if (!訊息) {
+          提示框.style.display = "none";
+          提示框.textContent = "";
+          return;
+        }
+        if (類型 === "success") {
+          提示框.classList.add("status-success");
+        } else if (類型 === "error") {
+          提示框.classList.add("status-error");
+        }
+        提示框.textContent = 訊息;
+        提示框.style.display = "block";
+      }
+
+      function 收集功課資料() {
+        const 資料 = {};
+
+        欄位清單.forEach(function(欄位) {
+          const 元素 = document.getElementById(欄位);
+          if (!元素) {
+            throw new Error("找不到輸入欄位：" + 欄位);
+          }
+          資料[欄位] = 元素.value.trim();
+        });
+
+        if (!資料["對象姓名"]) {
+          throw new Error("請先填寫「我對誰感到不舒服？」");
+        }
+        if (!資料["原始念頭"]) {
+          throw new Error("請先填寫「我要探究的念頭」");
+        }
+        if (資料["反轉前強度"] === "") {
+          throw new Error("請選擇「反轉前目前困擾程度（0～10分）」");
+        }
+
+        資料["事件情境"] = "";
+        資料["lineUserId"] = 目前使用者.userId;
+        資料["lineDisplayName"] = 目前使用者.displayName;
+        return 資料;
+      }
+
+      async function 執行儲存功課() {
+        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
+        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
+
+        try {
+          const 資料 = 收集功課資料();
+
+          儲存按鈕.disabled = true;
+          儲存按鈕.textContent = "⏳ 正在儲存，請稍候……";
+          重啟按鈕.style.display = "none";
+          顯示狀態("", "");
+
+          const resp = await fetch(GAS_WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(資料)
+          });
+
+          const result = await resp.json();
+          if (!resp.ok || !result.ok) {
+            throw new Error(result.error || "寫入試算表失敗");
+          }
+
+          儲存按鈕.textContent = "✅ 已儲存";
+          重啟按鈕.style.display = "block";
+          歷史資料快取 = [];
+          顯示狀態("success", (result.message || "功課已儲存！") + "若要填寫下一份，請點選下方「清空並寫下一份功課」。");
+
+        } catch (錯誤) {
+          儲存按鈕.disabled = false;
+          儲存按鈕.textContent = "💾 儲存功課";
+          顯示狀態("error", "儲存失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤));
+        }
+      }
+
+      function 清空並寫下一份() {
+        if (!confirm("確定要清空目前填寫的內容並開始下一份功課嗎？")) {
+          return;
+        }
+
+        欄位清單.forEach(function(欄位) {
+          const 元素 = document.getElementById(欄位);
+          if (元素) {
+            元素.value = "";
+          }
+        });
+
+        const 儲存按鈕 = document.getElementById("儲存功課按鈕");
+        const 重啟按鈕 = document.getElementById("清空重啟按鈕");
+
+        儲存按鈕.disabled = false;
+        儲存按鈕.textContent = "💾 儲存功課";
+        重啟按鈕.style.display = "none";
+        顯示狀態("", "");
+
+        document.getElementById("頂部容器").scrollIntoView({ behavior: "smooth" });
+      }
+
+      async function 開啟歷史紀錄() {
+        document.getElementById("首頁按鈕區").style.display = "none";
+        document.getElementById("功課表單").style.display = "none";
+        document.getElementById("歷史紀錄區").style.display = "block";
+        document.getElementById("歷史搜尋框").value = "";
+
+        const 狀態文字 = document.getElementById("歷史狀態文字");
+        const 容器 = document.getElementById("歷史列表容器");
+
+        if (歷史資料快取.length > 0) {
+          渲染歷史列表();
+          return;
+        }
+
+        狀態文字.textContent = "⏳ 正在讀取你的歷史紀錄……";
+        容器.innerHTML = "";
+
+        try {
+          const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(目前使用者.userId || "");
+          const resp = await fetch(url);
+          const result = await resp.json();
+          if (!resp.ok || !result.ok) {
+            throw new Error(result.error || "讀取歷史紀錄失敗");
+          }
+          歷史資料快取 = Array.isArray(result.data) ? result.data : [];
+          渲染歷史列表();
+        } catch (錯誤) {
+          狀態文字.textContent = "❌ 讀取失敗：" + (錯誤 && 錯誤.message ? 錯誤.message : 錯誤);
+        }
+      }
+
+      function 跳脫HTML(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function 切換詳情(idx) {
+        const 詳情區 = document.getElementById("詳情_" + idx);
+        if (!詳情區) return;
+        const 目前顯示 = 詳情區.style.display === "block";
+        詳情區.style.display = 目前顯示 ? "none" : "block";
+      }
+
+      function 渲染歷史列表() {
+        const 關鍵字 = (document.getElementById("歷史搜尋框").value || "").trim().toLowerCase();
+        const 狀態文字 = document.getElementById("歷史狀態文字");
+        const 容器 = document.getElementById("歷史列表容器");
+
+        const 篩選後 = 歷史資料快取.filter(function(item) {
+          if (!關鍵字) return true;
+          const 組合文字 = [
+            item.日期,
+            item.對象姓名,
+            item.原始念頭,
+            item.反轉前情緒,
+            item.反轉後情緒,
+            item.反轉心得
+          ].join(" ").toLowerCase();
+          return 組合文字.indexOf(關鍵字) !== -1;
+        });
+
+        狀態文字.textContent = "共 " + 篩選後.length + " 筆紀錄（你的總計：" + 歷史資料快取.length + " 筆）";
+
+        if (篩選後.length === 0) {
+          容器.innerHTML = "<p style='color:#777; text-align:center; padding:20px 0;'>目前沒有符合的功課紀錄。</p>";
+          return;
+        }
+
+        容器.innerHTML = 篩選後.map(function(item, idx) {
+          const 前強度 = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
+          const 後強度 = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
+
+          return `
+            <div class="history-card">
+              <div class="history-meta">
+                <span>📅 ${跳脫HTML(item.日期 || item.建立時間)} ｜ 👤 對象：${跳脫HTML(item.對象姓名 || "未填")}</span>
+                <span class="score-badge">困擾度：${跳脫HTML(前強度)} → ${跳脫HTML(後強度)}</span>
+              </div>
+              <div class="history-thought">💭 ${跳脫HTML(item.原始念頭 || "（未填寫原始念頭）")}</div>
+              <div style="font-size:13px; color:#5b6e63;">
+                情緒變化：${跳脫HTML(item.反轉前情緒 || "—")} → ${跳脫HTML(item.反轉後情緒 || "—")}
+              </div>
+              <button type="button" class="detail-btn" onclick="切換詳情(${idx})">
+                展開／收合完整內容
+              </button>
+              <div id="詳情_${idx}" class="detail-box">
+                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${跳脫HTML(item.批評原因)}</div>
+                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${跳脫HTML(item.想要改變)}</div>
+                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${跳脫HTML(item.給對方建議)}</div>
+                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${跳脫HTML(item.需要對方)}</div>
+                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${跳脫HTML(item.對方評價)}</div>
+                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${跳脫HTML(item.不想再經歷)}</div>
+                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${跳脫HTML(item.第一問)}<br>2. 能完全確定嗎？${跳脫HTML(item.第二問)}<br>3. 相信時的反應：${跳脫HTML(item.第三問)}<br>4. 沒有念頭時你是誰：${跳脫HTML(item.第四問)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${跳脫HTML(item.反轉1)}<br>實例：${跳脫HTML(item.反轉1實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${跳脫HTML(item.反轉2)}<br>實例：${跳脫HTML(item.反轉2實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${跳脫HTML(item.反轉3)}<br>實例：${跳脫HTML(item.反轉3實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${跳脫HTML(item.反轉心得)}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    </script>
+
+    <div class="note">
+      看見自己的念頭<br>
+      質疑讓自己痛苦的想法<br>
+      從不同角度重新理解事情
+    </div>
+
+  </div>
+</body>
+</html>
