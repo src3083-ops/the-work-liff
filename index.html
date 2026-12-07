@@ -942,3 +942,46 @@
         容器.innerHTML = 篩選後.map(function(item, idx) {
           const 前強度 = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
           const 後強度 = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
+
+          return `
+            <div class="history-card">
+              <div class="history-meta">
+                <span>📅 ${跳脫HTML(item.日期 || item.建立時間)} ｜ 👤 對象：${跳脫HTML(item.對象姓名 || "未填")}</span>
+                <span class="score-badge">困擾度：${跳脫HTML(前強度)} → ${跳脫HTML(後強度)}</span>
+              </div>
+              <div class="history-thought">💭 ${跳脫HTML(item.原始念頭 || "（未填寫原始念頭）")}</div>
+              <div style="font-size:13px; color:#5b6e63;">
+                情緒變化：${跳脫HTML(item.反轉前情緒 || "—")} → ${跳脫HTML(item.反轉後情緒 || "—")}
+              </div>
+              <button type="button" class="detail-btn" onclick="切換詳情(${idx})">
+                展開／收合完整內容
+              </button>
+              <div id="詳情_${idx}" class="detail-box">
+                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${跳脫HTML(item.批評原因)}</div>
+                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${跳脫HTML(item.想要改變)}</div>
+                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${跳脫HTML(item.給對方建議)}</div>
+                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${跳脫HTML(item.需要對方)}</div>
+                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${跳脫HTML(item.對方評價)}</div>
+                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${跳脫HTML(item.不想再經歷)}</div>
+                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${跳脫HTML(item.第一問)}<br>2. 能完全確定嗎？${跳脫HTML(item.第二問)}<br>3. 相信時的反應：${跳脫HTML(item.第三問)}<br>4. 沒有念頭時你是誰：${跳脫HTML(item.第四問)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${跳脫HTML(item.反轉1)}<br>實例：${跳脫HTML(item.反轉1實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${跳脫HTML(item.反轉2)}<br>實例：${跳脫HTML(item.反轉2實例)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${跳脫HTML(item.反轉3)}<br>實例：${跳脫HTML(item.反轉3實例)}</div>
+                <div class="detail-item"><span class="detail-label">【第六題特殊反轉】</span><br>我願意：${跳脫HTML(item.反轉6我願意)}<br>我期待：${跳脫HTML(item.反轉6我期待)}</div>
+                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${跳脫HTML(item.反轉心得)}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    </script>
+
+    <div class="note">
+      看見自己的念頭<br>
+      質疑讓自己痛苦的想法<br>
+      從不同角度重新理解事情
+    </div>
+
+  </div>
+</body>
+</html>
