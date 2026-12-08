@@ -64,9 +64,32 @@
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 13px;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
       max-width: 100%;
       word-break: break-word;
+    }
+
+    .login-btn-wrap {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    .line-login-btn {
+      display: inline-block;
+      width: auto;
+      padding: 9px 18px;
+      margin: 0;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: bold;
+      background: #06c755;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    .line-login-btn:hover:not(:disabled) {
+      background: #05b34c;
     }
 
     input[type="text"],
@@ -315,6 +338,12 @@
     </div>
 
     <div class="user-badge" id="userBadge">⏳ 正在識別 LINE 身分……</div>
+
+    <div class="login-btn-wrap" id="lineLoginWrap">
+      <button type="button" class="line-login-btn" id="lineLoginBtn" onclick="loginWithLine()">
+        🟢 LINE 登入
+      </button>
+    </div>
 
     <div id="homeButtons">
       <button type="button" class="primary" id="startBtn" onclick="openForm()">
@@ -597,12 +626,18 @@
         displayName: ""
       };
 
+      let liffReady = false;
       let historyCache = [];
       let pendingDraft = null;
 
       function setBadgeText(text) {
         const badge = document.getElementById("userBadge");
         if (badge) badge.textContent = text;
+      }
+
+      function setLoginButtonVisible(visible) {
+        const wrap = document.getElementById("lineLoginWrap");
+        if (wrap) wrap.style.display = visible ? "block" : "none";
       }
 
       function initDraftListeners() {
@@ -615,11 +650,59 @@
         });
       }
 
+      async function loadLoggedInProfile() {
+        const profile = await liff.getProfile();
+        currentUser.userId = (profile && profile.userId) ? profile.userId : "";
+        currentUser.displayName = (profile && profile.displayName) ? profile.displayName : "";
+        setLoginButtonVisible(false);
+        setBadgeText("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者"));
+      }
+
+      async function loginWithLine() {
+        const btn = document.getElementById("lineLoginBtn");
+        try {
+          if (typeof liff === "undefined") {
+            alert("LIFF SDK 尚未載入，請重新整理網頁。");
+            return;
+          }
+          if (!liffReady) {
+            const initPromise = liff.init({ liffId: LIFF_ID });
+            const timeoutPromise = new Promise(function(_, reject) {
+              setTimeout(function() {
+                reject(new Error("LIFF 初始化逾時"));
+              }, 8000);
+            });
+            await Promise.race([initPromise, timeoutPromise]);
+            liffReady = true;
+          }
+
+          if (liff.isLoggedIn()) {
+            await loadLoggedInProfile();
+            historyCache = [];
+            return;
+          }
+
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "⏳ 正在跳轉至 LINE 登入……";
+          }
+          liff.login({ redirectUri: window.location.href });
+        } catch (err) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = "🟢 LINE 登入";
+          }
+          const msg = (err && err.message) ? err.message : String(err);
+          setBadgeText("⚠️ 登入失敗：" + msg);
+        }
+      }
+
       async function initLiffSafe() {
         try {
           if (typeof liff === "undefined") {
             currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
-            setBadgeText("🌐 外部瀏覽器模式（建議從 LINE 開啟）");
+            setBadgeText("🌐 外部瀏覽器模式（可直接填寫，或點下方按鈕登入 LINE）");
+            setLoginButtonVisible(false);
             return;
           }
 
@@ -631,21 +714,21 @@
           });
 
           await Promise.race([initPromise, timeoutPromise]);
+          liffReady = true;
 
           if (!liff.isInClient() && !liff.isLoggedIn()) {
             currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
-            setBadgeText("🌐 外部瀏覽器模式（建議從 LINE 開啟）");
+            setBadgeText("🌐 外部瀏覽器模式（目前為訪客模式）");
+            setLoginButtonVisible(true);
             return;
           }
 
-          const profile = await liff.getProfile();
-          currentUser.userId = (profile && profile.userId) ? profile.userId : "";
-          currentUser.displayName = (profile && profile.displayName) ? profile.displayName : "";
-          setBadgeText("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者"));
+          await loadLoggedInProfile();
         } catch (err) {
           const msg = (err && err.message) ? err.message : String(err);
           currentUser = { userId: "liff_error", displayName: "身分未取得" };
           setBadgeText("⚠️ 身分未取得：" + msg);
+          setLoginButtonVisible(!liffReady);
         }
       }
 
