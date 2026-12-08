@@ -520,7 +520,11 @@
 
       <h3>反轉一：轉向對方</h3>
       <label for="反轉1">我的反轉念頭</label>
-      <textarea id="反轉1" rows="3" placeholder="例如：我不尊重他。"></textarea>
+      <div class="pick-bar" aria-label="帶入反轉一念頭">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉1', '我不尊重他')">帶入「我不尊重他」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉1', '我不尊重她')">帶入「我不尊重她」</button>
+      </div>
+      <textarea id="反轉1" rows="3" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉1實例">支持這個反轉的具體實例</label>
       <textarea id="反轉1實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
