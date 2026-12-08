@@ -168,13 +168,13 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 10px 0 6px;
+      margin: 8px 0 6px;
     }
 
     .pick-btn {
       width: auto;
       display: inline-block;
-      padding: 7px 12px;
+      padding: 6px 11px;
       margin: 0;
       font-size: 13px;
       font-weight: bold;
@@ -372,7 +372,17 @@
       <input type="text" id="對象姓名" placeholder="例如：某位同事">
 
       <label for="情緒">我的情緒</label>
-      <input type="text" id="情緒" placeholder="例如：生氣、失望、委屈">
+      <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入">
+      <div class="pick-bar" aria-label="快速選取第一題情緒">
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '生氣')">生氣</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '失望')">失望</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '委屈')">委屈</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '困惑')">困惑</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '受傷')">受傷</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '傷心')">傷心</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '煩躁')">煩躁</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '憤怒')">憤怒</button>
+      </div>
 
       <label for="批評原因">因為……</label>
       <textarea id="批評原因" rows="4" placeholder="寫下讓你產生這個情緒的原因"></textarea>
@@ -427,7 +437,10 @@
       <h3>🌤️ 反轉前的心情</h3>
 
       <label for="反轉前情緒">現在的情緒</label>
-      <input type="text" id="反轉前情緒" placeholder="例如：生氣、委屈、失望">
+      <input type="text" id="反轉前情緒" placeholder="可點選帶入第1題情緒，或自行輸入">
+      <div class="pick-bar" aria-label="帶入反轉前情緒">
+        <button type="button" class="pick-btn" onclick="copyFieldValue('情緒', '反轉前情緒')">帶入第1題「我的情緒」</button>
+      </div>
 
       <label for="反轉前強度">目前困擾程度（0～10分） *</label>
       <select id="反轉前強度">
@@ -476,6 +489,10 @@
           <li>這個念頭帶給我平靜，還是壓力？</li>
         </ul>
       </div>
+      <div class="pick-bar" aria-label="帶入先前情緒至第三問">
+        <button type="button" class="pick-btn" onclick="appendFieldValue('反轉前情緒', '第三問')">帶入反轉前情緒</button>
+        <button type="button" class="pick-btn" onclick="appendFieldValue('情緒', '第三問')">帶入第1題情緒</button>
+      </div>
       <textarea id="第三問" rows="5" placeholder="例如：我感到生氣、委屈，肩膀緊繃，不想再跟他說話。"></textarea>
 
       <h3>第四問：沒有那個念頭，你會是誰？</h3>
@@ -521,7 +538,14 @@
       <h2>🌈 反轉後的心情</h2>
 
       <label for="反轉後情緒">現在的情緒</label>
-      <input type="text" id="反轉後情緒" placeholder="例如：平靜、釋懷、放鬆">
+      <input type="text" id="反轉後情緒" placeholder="可點選下方情緒或帶入第4問，也可自行輸入">
+      <div class="pick-bar" aria-label="快速選取或帶入反轉後情緒">
+        <button type="button" class="pick-btn" onclick="appendEmotion('反轉後情緒', '平靜')">平靜</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('反轉後情緒', '釋懷')">釋懷</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('反轉後情緒', '放鬆')">放鬆</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('反轉後情緒', '理解')">理解</button>
+        <button type="button" class="pick-btn" onclick="copyFieldValue('第四問', '反轉後情緒')">帶入第4問答案</button>
+      </div>
 
       <label for="反轉後強度">目前困擾程度（0～10分）</label>
       <select id="反轉後強度">
@@ -817,6 +841,54 @@
 
       function discardDraft() {
         clearDraft();
+      }
+
+      function appendEmotion(targetId, emotionText) {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        const current = target.value.trim();
+        if (!current) {
+          target.value = emotionText;
+        } else {
+          const parts = current.split(/[、,，\s]+/).filter(Boolean);
+          if (parts.indexOf(emotionText) === -1) {
+            target.value = current + "、" + emotionText;
+          }
+        }
+        showStatus("", "");
+        saveDraft();
+        target.focus();
+      }
+
+      function copyFieldValue(sourceId, targetId) {
+        const src = document.getElementById(sourceId);
+        const target = document.getElementById(targetId);
+        if (!src || !target) return;
+        const text = src.value.trim();
+        if (!text) {
+          showStatus("error", "來源欄位目前還沒有內容，可先填寫或自行輸入。");
+          return;
+        }
+        target.value = text;
+        showStatus("", "");
+        saveDraft();
+        target.focus();
+      }
+
+      function appendFieldValue(sourceId, targetId) {
+        const src = document.getElementById(sourceId);
+        const target = document.getElementById(targetId);
+        if (!src || !target) return;
+        const text = src.value.trim();
+        if (!text) {
+          showStatus("error", "來源欄位目前還沒有內容，可先填寫或自行輸入。");
+          return;
+        }
+        const existing = target.value.trim();
+        target.value = existing ? (existing + "\n" + text) : text;
+        showStatus("", "");
+        saveDraft();
+        target.focus();
       }
 
       function pickThought(sourceId) {
