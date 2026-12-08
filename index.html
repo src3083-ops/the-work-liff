@@ -385,6 +385,9 @@
       </div>
 
       <label for="批評原因">因為……</label>
+      <div class="pick-bar" aria-label="帶入因為前綴">
+        <button type="button" class="pick-btn" onclick="insertPrefix('批評原因', '因為')">帶入「因為」</button>
+      </div>
       <textarea id="批評原因" rows="4" placeholder="寫下讓你產生這個情緒的原因"></textarea>
 
       <h2>第二題：想要對方改變什麼？</h2>
@@ -415,6 +418,9 @@
       <p>關於這個人和這個情況，你再也不想經歷什麼？</p>
 
       <label for="不想再經歷">我再也不要……</label>
+      <div class="pick-bar" aria-label="帶入我再也不要前綴">
+        <button type="button" class="pick-btn" onclick="insertPrefix('不想再經歷', '我再也不要')">帶入「我再也不要」</button>
+      </div>
       <textarea id="不想再經歷" rows="4" placeholder="例如：我再也不要被他欺騙。我再也不要受到不尊重的對待。"></textarea>
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
@@ -496,7 +502,16 @@
       <textarea id="第三問" rows="5" placeholder="例如：我感到生氣、委屈，肩膀緊繃，不想再跟他說話。"></textarea>
 
       <h3>第四問：沒有那個念頭，你會是誰？</h3>
-      <textarea id="第四問" rows="4" placeholder="例如：我會比較平靜，也願意聆聽對方。"></textarea>
+      <div class="pick-bar" aria-label="快速選取或帶入第四問狀態">
+        <button type="button" class="pick-btn" onclick="appendEmotion('第四問', '平靜')">平靜</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('第四問', '開放')">開放</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('第四問', '接納')">接納</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('第四問', '理解')">理解</button>
+        <button type="button" class="pick-btn" onclick="appendEmotion('第四問', '放鬆')">放鬆</button>
+        <button type="button" class="pick-btn" onclick="appendFieldValue('反轉前情緒', '第四問')">帶入反轉前情緒</button>
+        <button type="button" class="pick-btn" onclick="appendFieldValue('情緒', '第四問')">帶入第1題情緒</button>
+      </div>
+      <textarea id="第四問" rows="4" placeholder="可點選上方狀態或自行輸入、補充"></textarea>
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
@@ -512,26 +527,46 @@
 
       <h3>反轉二：轉向自己</h3>
       <label for="反轉2">我的反轉念頭</label>
-      <textarea id="反轉2" rows="3" placeholder="例如：我不尊重我自己。"></textarea>
+      <div class="pick-bar" aria-label="帶入反轉二念頭">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2', '我不尊重我自己')">帶入「我不尊重我自己」</button>
+      </div>
+      <textarea id="反轉2" rows="3" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉2實例">支持這個反轉的具體實例</label>
-      <textarea id="反轉2實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+      <div class="pick-bar" aria-label="帶入反轉二實例">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2實例', '我不尊重我自己')">帶入「我不尊重我自己」</button>
+      </div>
+      <textarea id="反轉2實例" rows="5" placeholder="點選上方按鈕後可再補充，或自行輸入具體實例"></textarea>
 
       <h3>反轉三：轉成相反</h3>
       <label for="反轉3">我的反轉念頭</label>
-      <textarea id="反轉3" rows="3" placeholder="例如：他有尊重我。"></textarea>
+      <div class="pick-bar" aria-label="帶入反轉三念頭">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '他有尊重我')">帶入「他有尊重我」</button>
+      </div>
+      <textarea id="反轉3" rows="3" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉3實例">支持這個反轉的具體實例</label>
-      <textarea id="反轉3實例" rows="5" placeholder="請試著找出三個真實、具體的例子。"></textarea>
+      <div class="pick-bar" aria-label="帶入反轉三實例">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '他有尊重我')">帶入「他有尊重我」</button>
+      </div>
+      <textarea id="反轉3實例" rows="5" placeholder="點選上方按鈕後可再補充，或自行輸入具體實例"></textarea>
 
       <h3>第六題特殊反轉（我再也不要……）</h3>
       <p>練習不再因為害怕某件事情發生而提前陷入痛苦，試著寫出「我願意……」與「我期待……」。</p>
 
       <label for="反轉6我願意">反轉：我願意……</label>
-      <textarea id="反轉6我願意" rows="2" placeholder="例如：我願意再次經歷他不尊重我的情況。"></textarea>
+      <div class="pick-bar" aria-label="帶入我願意">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉6我願意', '我願意')">帶入「我願意」</button>
+        <button type="button" class="pick-btn" onclick="appendFieldValue('不想再經歷', '反轉6我願意')">帶入第6題內容</button>
+      </div>
+      <textarea id="反轉6我願意" rows="2" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉6我期待">反轉：我期待……</label>
-      <textarea id="反轉6我期待" rows="2" placeholder="例如：我期待再次遇到這樣的情況，藉此觀察自己的念頭。"></textarea>
+      <div class="pick-bar" aria-label="帶入我期待">
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉6我期待', '我期待')">帶入「我期待」</button>
+        <button type="button" class="pick-btn" onclick="appendFieldValue('不想再經歷', '反轉6我期待')">帶入第6題內容</button>
+      </div>
+      <textarea id="反轉6我期待" rows="2" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
@@ -843,6 +878,20 @@
         clearDraft();
       }
 
+      function insertPrefix(targetId, prefixText) {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        const current = target.value;
+        if (!current.trim()) {
+          target.value = prefixText;
+        } else if (current.trim().indexOf(prefixText) !== 0) {
+          target.value = current.trim() + "\n" + prefixText;
+        }
+        showStatus("", "");
+        saveDraft();
+        target.focus();
+      }
+
       function appendEmotion(targetId, emotionText) {
         const target = document.getElementById(targetId);
         if (!target) return;
@@ -850,7 +899,7 @@
         if (!current) {
           target.value = emotionText;
         } else {
-          const parts = current.split(/[、,，\s]+/).filter(Boolean);
+          const parts = current.split(/[、,，\n\s]+/).filter(Boolean);
           if (parts.indexOf(emotionText) === -1) {
             target.value = current + "、" + emotionText;
           }
@@ -885,7 +934,11 @@
           return;
         }
         const existing = target.value.trim();
-        target.value = existing ? (existing + "\n" + text) : text;
+        if (!existing) {
+          target.value = text;
+        } else if (existing.indexOf(text) === -1) {
+          target.value = existing + "\n" + text;
+        }
         showStatus("", "");
         saveDraft();
         target.focus();
