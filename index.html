@@ -216,10 +216,23 @@
       line-height: 1.5;
     }
 
+    .edit-banner {
+      display: none;
+      background: #e8f4fd;
+      border: 1px solid #9ecaf0;
+      color: #194d7a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
     .draft-actions {
       display: flex;
       gap: 10px;
       margin-top: 10px;
+      flex-wrap: wrap;
     }
 
     .draft-actions button {
@@ -287,15 +300,37 @@
       line-height: 1.5;
     }
 
+    .history-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
     .detail-btn {
       width: auto;
       display: inline-block;
       padding: 8px 14px;
-      margin: 6px 0 0;
+      margin: 0;
       font-size: 14px;
       border-radius: 8px;
       background: #eef4f0;
       color: #2c5e45;
+    }
+
+    .edit-record-btn {
+      width: auto;
+      display: inline-block;
+      padding: 8px 14px;
+      margin: 0;
+      font-size: 14px;
+      border-radius: 8px;
+      background: #36845e;
+      color: #fff;
+    }
+
+    .edit-record-btn:hover:not(:disabled) {
+      background: #2c6e4e;
     }
 
     .detail-box {
@@ -356,6 +391,13 @@
     </div>
 
     <div id="formSection" style="display:none; text-align:left; margin-top:16px;">
+
+      <div id="editBanner" class="edit-banner">
+        <div id="editBannerText">✏️ 正在編輯歷史功課，儲存後將覆蓋更新原本那一筆。</div>
+        <div class="draft-actions">
+          <button type="button" class="secondary" onclick="cancelEditMode()">取消編輯並返回歷史紀錄</button>
+        </div>
+      </div>
 
       <div id="draftBanner" class="draft-banner">
         <div>💾 偵測到上次尚未送出的功課草稿，是否要還原？</div>
@@ -692,7 +734,43 @@
       let liffReady = false;
       let historyCache = [];
       let pendingDraft = null;
+      let pendingDraftRecordId = "";
+      let pendingDraftIsEditing = false;
       let submitCount = 0;
+      let currentRecordId = "";
+      let isEditingHistory = false;
+
+      function generateRecordId() {
+        const d = new Date();
+        const pad = function(n) { return String(n).padStart(2, "0"); };
+        const ts = d.getFullYear() +
+          pad(d.getMonth() + 1) +
+          pad(d.getDate()) +
+          pad(d.getHours()) +
+          pad(d.getMinutes()) +
+          pad(d.getSeconds());
+        const rand = String(Math.floor(100 + Math.random() * 900));
+        return ts + rand;
+      }
+
+      function ensureRecordId() {
+        if (!currentRecordId) {
+          currentRecordId = generateRecordId();
+        }
+        return currentRecordId;
+      }
+
+      function updateEditBanner() {
+        const banner = document.getElementById("editBanner");
+        const textEl = document.getElementById("editBannerText");
+        if (!banner || !textEl) return;
+        if (isEditingHistory) {
+          banner.style.display = "block";
+          textEl.textContent = "✏️ 正在編輯歷史紀錄（編號：" + (currentRecordId || "新編") + "），按儲存後將覆蓋更新原本那一筆。";
+        } else {
+          banner.style.display = "none";
+        }
+      }
 
       function setBadgeText(text) {
         const badge = document.getElementById("userBadge");
@@ -706,8 +784,8 @@
 
       function onFormEdited() {
         const saveBtn = document.getElementById("saveBtn");
-        if (saveBtn && !saveBtn.disabled && submitCount > 0) {
-          saveBtn.textContent = "💾 再次儲存功課";
+        if (saveBtn && !saveBtn.disabled && (submitCount > 0 || isEditingHistory)) {
+          saveBtn.textContent = "💾 更新此筆功課";
         }
         saveDraft();
       }
@@ -832,6 +910,9 @@
           }
           localStorage.setItem(getDraftStorageKey(), JSON.stringify({
             savedAt: new Date().toISOString(),
+            recordId: ensureRecordId(),
+            isEditing: isEditingHistory,
+            submitCount: submitCount,
             data: payload
           }));
         } catch (e) {}
@@ -839,6 +920,8 @@
 
       function clearDraft() {
         pendingDraft = null;
+        pendingDraftRecordId = "";
+        pendingDraftIsEditing = false;
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
         try {
@@ -864,6 +947,8 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.data) {
             pendingDraft = parsed.data;
+            pendingDraftRecordId = parsed.recordId || "";
+            pendingDraftIsEditing = Boolean(parsed.isEditing);
             banner.style.display = "block";
           } else {
             banner.style.display = "none";
@@ -881,6 +966,11 @@
             el.value = pendingDraft[id] || "";
           }
         });
+        if (pendingDraftRecordId) {
+          currentRecordId = pendingDraftRecordId;
+        }
+        isEditingHistory = pendingDraftIsEditing;
+        updateEditBanner();
         updateQuestionFlow();
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
@@ -990,12 +1080,68 @@
       }
 
       function openForm() {
+        ensureRecordId();
+        updateEditBanner();
         document.getElementById("homeButtons").style.display = "none";
         document.getElementById("historySection").style.display = "none";
         document.getElementById("formSection").style.display = "block";
         updateQuestionFlow();
         checkDraft();
         showStatus("", "");
+      }
+
+      function editHistoryRecord(idx) {
+        const item = historyCache[idx];
+        if (!item) return;
+
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (id === "情緒") {
+            el.value = item["情緒"] || item["事件情境"] || "";
+          } else {
+            el.value = item[id] !== undefined && item[id] !== null ? String(item[id]) : "";
+          }
+        });
+
+        currentRecordId = String(item["紀錄編號"] || "").trim() || generateRecordId();
+        isEditingHistory = true;
+        submitCount = 1;
+        updateEditBanner();
+        updateQuestionFlow();
+
+        const saveBtn = document.getElementById("saveBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 更新此筆功課";
+        resetBtn.style.display = "block";
+
+        const draftBanner = document.getElementById("draftBanner");
+        if (draftBanner) draftBanner.style.display = "none";
+
+        document.getElementById("homeButtons").style.display = "none";
+        document.getElementById("historySection").style.display = "none";
+        document.getElementById("formSection").style.display = "block";
+        showStatus("success", "已載入歷史功課（" + (item["日期"] || item["建立時間"] || "") + "｜" + (item["對象姓名"] || "") + "），修改後按「更新此筆功課」即可覆蓋原本那一筆。");
+        document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
+      }
+
+      function cancelEditMode() {
+        isEditingHistory = false;
+        submitCount = 0;
+        currentRecordId = "";
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        updateEditBanner();
+        const saveBtn = document.getElementById("saveBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 儲存功課";
+        resetBtn.style.display = "none";
+        showStatus("", "");
+        openHistory();
       }
 
       function goHome() {
@@ -1030,187 +1176,4 @@
         });
 
         if (!data["對象姓名"]) {
-          throw new Error("請先填寫「我對誰感到不舒服？」");
-        }
-        if (!data["原始念頭"]) {
-          throw new Error("請先填寫「我要探究的念頭」");
-        }
-        if (data["反轉前強度"] === "") {
-          throw new Error("請選擇「反轉前目前困擾程度（0～10分）」");
-        }
-
-        data["事件情境"] = "";
-        data["lineUserId"] = currentUser.userId;
-        data["lineDisplayName"] = currentUser.displayName;
-        return data;
-      }
-
-      async function submitForm() {
-        const saveBtn = document.getElementById("saveBtn");
-        const resetBtn = document.getElementById("resetBtn");
-        const prevLabel = submitCount > 0 ? "💾 再次儲存功課" : "💾 儲存功課";
-
-        try {
-          const data = collectFormData();
-          saveBtn.disabled = true;
-          saveBtn.textContent = "⏳ 正在儲存，請稍候……";
-          showStatus("", "");
-
-          await fetch(GAS_WEB_APP_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(data)
-          });
-
-          submitCount += 1;
-          clearDraft();
-          saveBtn.disabled = false;
-          saveBtn.textContent = "💾 再次儲存功課";
-          resetBtn.style.display = "block";
-          historyCache = [];
-          showStatus("success", "功課已送出至「功課紀錄」試算表！若修改內容，可再按一次儲存；若要填寫全新一份，請點選下方「清空並寫下一份功課」。");
-        } catch (err) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = prevLabel;
-          showStatus("error", "儲存失敗：" + (err && err.message ? err.message : err));
-        }
-      }
-
-      function resetForm() {
-        if (!confirm("確定要清空目前填寫的內容並開始下一份功課嗎？")) {
-          return;
-        }
-        FIELD_IDS.forEach(function(id) {
-          const el = document.getElementById(id);
-          if (el) el.value = "";
-        });
-        submitCount = 0;
-        clearDraft();
-        updateQuestionFlow();
-
-        const saveBtn = document.getElementById("saveBtn");
-        const resetBtn = document.getElementById("resetBtn");
-        saveBtn.disabled = false;
-        saveBtn.textContent = "💾 儲存功課";
-        resetBtn.style.display = "none";
-        showStatus("", "");
-        document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
-      }
-
-      async function openHistory() {
-        document.getElementById("homeButtons").style.display = "none";
-        document.getElementById("formSection").style.display = "none";
-        document.getElementById("historySection").style.display = "block";
-        document.getElementById("historySearch").value = "";
-
-        const statusEl = document.getElementById("historyStatus");
-        const listEl = document.getElementById("historyList");
-
-        if (historyCache.length > 0) {
-          renderHistory();
-          return;
-        }
-
-        statusEl.textContent = "⏳ 正在讀取你的歷史紀錄……";
-        listEl.innerHTML = "";
-
-        try {
-          const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
-          const resp = await fetch(url);
-          const result = await resp.json();
-          if (!resp.ok || !result.ok) {
-            throw new Error(result.error || "讀取歷史紀錄失敗");
-          }
-          historyCache = Array.isArray(result.data) ? result.data : [];
-          renderHistory();
-        } catch (err) {
-          statusEl.textContent = "❌ 讀取失敗：" + (err && err.message ? err.message : err);
-        }
-      }
-
-      function escapeHtml(str) {
-        return String(str ?? "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
-      }
-
-      function toggleDetail(idx) {
-        const box = document.getElementById("detail_" + idx);
-        if (!box) return;
-        box.style.display = box.style.display === "block" ? "none" : "block";
-      }
-
-      function renderHistory() {
-        const kw = (document.getElementById("historySearch").value || "").trim().toLowerCase();
-        const statusEl = document.getElementById("historyStatus");
-        const listEl = document.getElementById("historyList");
-
-        const filtered = historyCache.filter(function(item) {
-          if (!kw) return true;
-          const combined = [
-            item.日期,
-            item.對象姓名,
-            item.原始念頭,
-            item.反轉前情緒,
-            item.反轉後情緒,
-            item.反轉心得
-          ].join(" ").toLowerCase();
-          return combined.indexOf(kw) !== -1;
-        });
-
-        statusEl.textContent = "共 " + filtered.length + " 筆紀錄（你的總計：" + historyCache.length + " 筆）";
-
-        if (filtered.length === 0) {
-          listEl.innerHTML = "<p style='color:#777; text-align:center; padding:20px 0;'>目前沒有符合的功課紀錄。</p>";
-          return;
-        }
-
-        listEl.innerHTML = filtered.map(function(item, idx) {
-          const beforeScore = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
-          const afterScore = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
-
-          return `
-            <div class="history-card">
-              <div class="history-meta">
-                <span>📅 ${escapeHtml(item.日期 || item.建立時間)} ｜ 👤 對象：${escapeHtml(item.對象姓名 || "未填")}</span>
-                <span class="score-badge">困擾度：${escapeHtml(beforeScore)} → ${escapeHtml(afterScore)}</span>
-              </div>
-              <div class="history-thought">💭 ${escapeHtml(item.原始念頭 || "（未填寫原始念頭）")}</div>
-              <div style="font-size:13px; color:#5b6e63;">
-                情緒變化：${escapeHtml(item.反轉前情緒 || "—")} → ${escapeHtml(item.反轉後情緒 || "—")}
-              </div>
-              <button type="button" class="detail-btn" onclick="toggleDetail(${idx})">
-                展開／收合完整內容
-              </button>
-              <div id="detail_${idx}" class="detail-box">
-                <div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>${escapeHtml(item.批評原因)}</div>
-                <div class="detail-item"><span class="detail-label">【二、想要改變】</span>${escapeHtml(item.想要改變)}</div>
-                <div class="detail-item"><span class="detail-label">【三、給對方建議】</span>${escapeHtml(item.給對方建議)}</div>
-                <div class="detail-item"><span class="detail-label">【四、需要對方】</span>${escapeHtml(item.需要對方)}</div>
-                <div class="detail-item"><span class="detail-label">【五、對方評價】</span>${escapeHtml(item.對方評價)}</div>
-                <div class="detail-item"><span class="detail-label">【六、不想再經歷】</span>${escapeHtml(item.不想再經歷)}</div>
-                <div class="detail-item"><span class="detail-label">【四個提問】</span><br>1. 真的嗎？${escapeHtml(item.第一問)}<br>2. 能完全確定嗎？${escapeHtml(item.第二問)}<br>3. 相信時的反應：${escapeHtml(item.第三問)}<br>4. 沒有念頭時你是誰：${escapeHtml(item.第四問)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉一：轉向對方】</span>${escapeHtml(item.反轉1)}<br>實例：${escapeHtml(item.反轉1實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉二：轉向自己】</span>${escapeHtml(item.反轉2)}<br>實例：${escapeHtml(item.反轉2實例)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉三：轉成相反】</span>${escapeHtml(item.反轉3)}<br>實例：${escapeHtml(item.反轉3實例)}</div>
-                <div class="detail-item"><span class="detail-label">【第六題特殊反轉】</span><br>我願意：${escapeHtml(item.反轉6我願意)}<br>我期待：${escapeHtml(item.反轉6我期待)}</div>
-                <div class="detail-item"><span class="detail-label">【反轉心得】</span>${escapeHtml(item.反轉心得)}</div>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    </script>
-
-    <div class="note">
-      看見自己的念頭<br>
-      質疑讓自己痛苦的想法<br>
-      從不同角度重新理解事情
-    </div>
-
-  </div>
-</body>
-</html>
+          throw new Error("請先填寫「我
