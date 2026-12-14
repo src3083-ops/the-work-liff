@@ -313,6 +313,35 @@
       border: 1px solid #f6aea9;
     }
 
+    .history-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .history-toolbar input[type="search"] {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .refresh-btn {
+      width: auto;
+      display: inline-block;
+      padding: 11px 14px;
+      margin: 0;
+      font-size: 14px;
+      border-radius: 8px;
+      background: #eef6f1;
+      color: #2c5e45;
+      border: 1px solid #b9d2c2;
+      white-space: nowrap;
+    }
+
+    .refresh-btn:hover:not(:disabled) {
+      background: #dceee3;
+    }
+
     .history-card {
       border: 1px solid #dce8e0;
       border-radius: 12px;
@@ -350,11 +379,21 @@
       line-height: 1.5;
     }
 
+    .history-insight-preview {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #f2f7f4;
+      font-size: 13px;
+      color: #3d5246;
+      line-height: 1.5;
+    }
+
     .history-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 6px;
+      margin-top: 10px;
     }
 
     .detail-btn {
@@ -666,12 +705,16 @@
       <label for="反轉2">我的反轉念頭</label>
       <div class="pick-bar" aria-label="帶入反轉二念頭">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉2', '我不尊重我自己')">帶入「我不尊重我自己」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2', '我也會')">帶入「我也會」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2', '我沒有')">帶入「我沒有」</button>
       </div>
       <textarea id="反轉2" rows="3" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉2實例">支持這個反轉的具體實例</label>
       <div class="pick-bar" aria-label="帶入反轉二實例">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉2實例', '我不尊重我自己')">帶入「我不尊重我自己」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2實例', '我也會')">帶入「我也會」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉2實例', '我沒有')">帶入「我沒有」</button>
       </div>
       <textarea id="反轉2實例" rows="5" placeholder="點選上方按鈕後可再補充，或自行輸入具體實例"></textarea>
 
@@ -680,6 +723,10 @@
       <div class="pick-bar" aria-label="帶入反轉三念頭">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '他有尊重我')">帶入「他有尊重我」</button>
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '她有尊重我')">帶入「她有尊重我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '他有理解我')">帶入「他有理解我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '她有理解我')">帶入「她有理解我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '他有聽我說話')">帶入「他有聽我說話」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3', '她有聽我說話')">帶入「她有聽我說話」</button>
       </div>
       <textarea id="反轉3" rows="3" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
@@ -687,6 +734,10 @@
       <div class="pick-bar" aria-label="帶入反轉三實例">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '他有尊重我')">帶入「他有尊重我」</button>
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '她有尊重我')">帶入「她有尊重我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '他有理解我')">帶入「他有理解我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '她有理解我')">帶入「她有理解我」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '他有聽我說話')">帶入「他有聽我說話」</button>
+        <button type="button" class="pick-btn" onclick="insertPrefix('反轉3實例', '她有聽我說話')">帶入「她有聽我說話」</button>
       </div>
       <textarea id="反轉3實例" rows="5" placeholder="點選上方按鈕後可再補充，或自行輸入具體實例"></textarea>
 
@@ -775,11 +826,18 @@
     <div id="historySection" style="display:none; text-align:left; margin-top:16px;">
       <h2>📖 我的歷史功課</h2>
 
-      <input type="search"
-             id="historySearch"
-             placeholder="搜尋對象、念頭、情緒或心得……"
-             oninput="renderHistory()"
-             style="margin-bottom:14px;">
+      <div class="history-toolbar">
+        <input type="search"
+               id="historySearch"
+               placeholder="搜尋對象、念頭、情緒或心得……"
+               oninput="renderHistory()">
+        <button type="button"
+                class="refresh-btn"
+                id="refreshHistoryBtn"
+                onclick="refreshHistoryNow()">
+          🔄 重新整理
+        </button>
+      </div>
 
       <div id="historyStatus" style="font-size:14px; color:#6b7d72; margin-bottom:14px;"></div>
       <div id="historyList"></div>
@@ -1073,7 +1131,7 @@
           return historyCache;
         }
         historyLoadError = "";
-        const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
+        const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "") + "&_t=" + Date.now();
         const resp = await fetch(url);
         const result = await resp.json();
         if (!resp.ok || (result && result.ok === false)) {
@@ -1731,6 +1789,31 @@
         document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
       }
 
+      async function refreshHistoryNow() {
+        const refreshBtn = document.getElementById("refreshHistoryBtn");
+        const statusEl = document.getElementById("historyStatus");
+        if (refreshBtn) {
+          refreshBtn.disabled = true;
+          refreshBtn.textContent = "⏳ 更新中……";
+        }
+        if (statusEl) {
+          statusEl.textContent = "⏳ 正在重新同步最新歷史紀錄……";
+        }
+        try {
+          await fetchHistoryRecords(true);
+          renderHistory();
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = "❌ 重新整理失敗：" + (err && err.message ? err.message : err);
+          }
+        } finally {
+          if (refreshBtn) {
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = "🔄 重新整理";
+          }
+        }
+      }
+
       async function openHistory() {
         document.getElementById("homeButtons").style.display = "none";
         document.getElementById("formSection").style.display = "none";
@@ -1771,6 +1854,12 @@
         box.style.display = box.style.display === "block" ? "none" : "block";
       }
 
+      function formatInsightPreview(insight) {
+        const clean = insight ? String(insight).replace(/\s+/g, " ").trim() : "";
+        if (!clean) return "";
+        return clean.length > 65 ? clean.slice(0, 65) + "……" : clean;
+      }
+
       function renderHistory() {
         const kw = (document.getElementById("historySearch").value || "").trim().toLowerCase();
         const statusEl = document.getElementById("historyStatus");
@@ -1801,6 +1890,7 @@
           const beforeScore = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
           const afterScore = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
           const targetDisplay = extractTargetNameFromItem(item) || "未填";
+          const insightPreview = formatInsightPreview(item.反轉心得);
 
           return (
             '<div class="history-card">' +
@@ -1812,6 +1902,9 @@
               '<div style="font-size:13px; color:#5b6e63;">' +
                 '情緒變化：' + escapeHtml(item.反轉前情緒 || "—") + ' → ' + escapeHtml(item.反轉後情緒 || "—") +
               '</div>' +
+              (insightPreview
+                ? '<div class="history-insight-preview">💡 心得摘要：' + escapeHtml(insightPreview) + '</div>'
+                : '') +
               '<div class="history-actions">' +
                 '<button type="button" class="edit-record-btn" onclick="editHistoryRecord(' + realIdx + ')">' +
                   '✏️ 編輯此筆' +
