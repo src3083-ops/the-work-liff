@@ -629,14 +629,14 @@
       <label for="反轉6我願意">反轉：我願意……</label>
       <div class="pick-bar" aria-label="帶入我願意">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉6我願意', '我願意')">帶入「我願意」</button>
-        <button type="button" class="pick-btn" onclick="appendFieldValue('不想再經歷', '反轉6我願意')">帶入第6題內容</button>
+        <button type="button" class="pick-btn" onclick="insertSixthReverseLine('反轉6我願意', '我願意')">帶入「我願意＋對象姓名＋第6題內容」</button>
       </div>
       <textarea id="反轉6我願意" rows="2" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
       <label for="反轉6我期待">反轉：我期待……</label>
       <div class="pick-bar" aria-label="帶入我期待">
         <button type="button" class="pick-btn" onclick="insertPrefix('反轉6我期待', '我期待')">帶入「我期待」</button>
-        <button type="button" class="pick-btn" onclick="appendFieldValue('不想再經歷', '反轉6我期待')">帶入第6題內容</button>
+        <button type="button" class="pick-btn" onclick="insertSixthReverseLine('反轉6我期待', '我期待')">帶入「我期待＋對象姓名＋第6題內容」</button>
       </div>
       <textarea id="反轉6我期待" rows="2" placeholder="點選上方按鈕後可再補充，或自行輸入"></textarea>
 
@@ -671,6 +671,9 @@
       </select>
 
       <label for="反轉心得">這次功課的心得與發現</label>
+      <div class="pick-bar" aria-label="快速帶入反轉心得">
+        <button type="button" class="pick-btn" onclick="insertInsightSample()">帶入「我發現自己也有類似的行為，現在比較能理解對方了。」</button>
+      </div>
       <textarea id="反轉心得" rows="5" placeholder="例如：我發現自己也有類似的行為，現在比較能理解對方了。"></textarea>
 
       <button type="button"
@@ -1031,6 +1034,56 @@
           reason = reason.slice("我要".length).trim();
         }
         return reason || firstLine;
+      }
+
+      function getSixthQuestionTail(personName) {
+        const q6El = document.getElementById("不想再經歷");
+        const raw = q6El ? q6El.value.trim() : "";
+        if (!raw) return "";
+        const firstLine = raw.split(/\r?\n/)[0].trim();
+        let tail = firstLine;
+        if (personName && tail.indexOf("我再也不要" + personName) === 0) {
+          tail = tail.slice(("我再也不要" + personName).length).trim();
+        } else if (tail.indexOf("我再也不要") === 0) {
+          tail = tail.slice("我再也不要".length).trim();
+        }
+        if (personName && tail.indexOf(personName) === 0) {
+          tail = tail.slice(personName.length).trim();
+        }
+        return tail;
+      }
+
+      function insertSixthReverseLine(targetId, verbPrefix) {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        const personName = getTargetNameValue();
+        const tail = getSixthQuestionTail(personName);
+        const line = verbPrefix + personName + tail;
+        const current = target.value.trim();
+
+        if (!current) {
+          target.value = line;
+        } else if (current.indexOf(line) === -1) {
+          target.value = current + "\n" + line;
+        }
+        showStatus("", "");
+        onFormEdited();
+        target.focus();
+      }
+
+      function insertInsightSample() {
+        const sample = "我發現自己也有類似的行為，現在比較能理解對方了。";
+        const target = document.getElementById("反轉心得");
+        if (!target) return;
+        const current = target.value.trim();
+        if (!current) {
+          target.value = sample;
+        } else if (current.indexOf(sample) === -1) {
+          target.value = current + "\n" + sample;
+        }
+        showStatus("", "");
+        onFormEdited();
+        target.focus();
       }
 
       function insertBecauseWithTarget() {
