@@ -188,6 +188,12 @@
       background: #dceee3;
     }
 
+    .target-hint {
+      font-size: 12.5px;
+      color: #6b7d72;
+      margin: 4px 0 6px;
+    }
+
     .guide-box {
       background: #f4f9f6;
       border-left: 4px solid #36845e;
@@ -412,6 +418,7 @@
 
       <label for="對象姓名">我對誰感到不舒服？ *</label>
       <input type="text" id="對象姓名" placeholder="例如：某位同事">
+      <div id="pastTargetsHint" class="target-hint"></div>
       <div id="pastTargetsBar" class="pick-bar" aria-label="歷史批評對象快速選取" style="display:none;"></div>
 
       <label for="情緒">我的情緒</label>
@@ -764,6 +771,7 @@
       let liffReady = false;
       let historyCache = [];
       let historyLoadedOnce = false;
+      let historyLoadError = "";
       let pendingDraft = null;
       let pendingDraftRecordId = "";
       let pendingDraftIsEditing = false;
@@ -836,14 +844,23 @@
         });
       }
 
+      function extractTargetNameFromItem(item) {
+        if (!item || typeof item !== "object") return "";
+        const keys = ["對象姓名", "targetName", "對象", "姓名"];
+        for (let i = 0; i < keys.length; i += 1) {
+          const k = keys[i];
+          if (item[k] !== undefined && item[k] !== null && String(item[k]).trim() !== "") {
+            return String(item[k]).trim();
+          }
+        }
+        return "";
+      }
+
       function getUniquePastTargets() {
         const seen = {};
         const names = [];
         historyCache.forEach(function(item) {
-          if (!item) return;
-          const raw = item["對象姓名"];
-          if (raw === undefined || raw === null) return;
-          const name = String(raw).trim();
+          const name = extractTargetNameFromItem(item);
           if (!name || seen[name]) return;
           seen[name] = true;
           names.push(name);
@@ -862,53 +879,77 @@
 
       function renderPastTargetsBar() {
         const bar = document.getElementById("pastTargetsBar");
-        if (!bar) return;
+        const hint = document.getElementById("pastTargetsHint");
+        if (!bar || !hint) return;
+
         const names = getUniquePastTargets();
-        if (names.length === 0) {
-          bar.style.display = "none";
-          bar.innerHTML = "";
+        if (names.length > 0) {
+          hint.textContent = "曾寫過的對象（點選可快速帶入）：";
+          bar.style.display = "flex";
+          bar.innerHTML = names.map(function(name) {
+            return (
+              '<button type="button" class="pick-btn" onclick="selectPastTargetName(\'' +
+              escapeHtml(name).replace(/'/g, "&#39;") +
+              '\')">' +
+              escapeHtml(name) +
+              "</button>"
+            );
+          }).join("");
           return;
         }
-        bar.style.display = "flex";
-        bar.innerHTML = names.map(function(name) {
-          return (
-            '<button type="button" class="pick-btn" onclick="selectPastTargetName(\'' +
-            escapeHtml(name).replace(/'/g, "&#39;") +
-            '\')">' +
-            escapeHtml(name) +
-            "</button>"
-          );
-        }).join("");
+
+        bar.style.display = "none";
+        bar.innerHTML = "";
+
+        if (!currentUser.userId || currentUser.userId === "guest_browser" || currentUser.userId === "liff_error") {
+          hint.textContent = "登入 LINE 後可自動帶出曾寫過的對象姓名。";
+        } else if (historyLoadError) {
+          hint.textContent = "目前無法讀取歷史對象姓名（" + historyLoadError + "）。";
+        } else if (!historyLoadedOnce) {
+          hint.textContent = "正在讀取曾寫過的對象姓名……";
+        } else {
+          hint.textContent = "目前尚無歷史對象姓名紀錄。";
+        }
       }
 
       async function fetchHistoryRecords(forceRefresh) {
         if (!forceRefresh && historyLoadedOnce) {
+          renderPastTargetsBar();
           return historyCache;
         }
+        historyLoadError = "";
         const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
         const resp = await fetch(url);
         const result = await resp.json();
-        if (!resp.ok || !result.ok) {
-          throw new Error(result.error || "讀取歷史紀錄失敗");
+        if (!resp.ok || (result && result.ok === false)) {
+          throw new Error((result && result.error) || "讀取歷史紀錄失敗");
         }
-        historyCache = Array.isArray(result.data) ? result.data : [];
+        let rows = [];
+        if (Array.isArray(result)) {
+          rows = result;
+        } else if (result && Array.isArray(result.data)) {
+          rows = result.data;
+        } else if (result && Array.isArray(result.items)) {
+          rows = result.items;
+        }
+        historyCache = rows;
         historyLoadedOnce = true;
         renderPastTargetsBar();
         return historyCache;
       }
 
       async function ensurePastTargetsLoaded() {
+        renderPastTargetsBar();
         if (historyLoadedOnce) {
-          renderPastTargetsBar();
           return;
         }
         if (!currentUser.userId || currentUser.userId === "guest_browser" || currentUser.userId === "liff_error") {
-          renderPastTargetsBar();
           return;
         }
         try {
           await fetchHistoryRecords(false);
         } catch (e) {
+          historyLoadError = (e && e.message) ? e.message : String(e);
           renderPastTargetsBar();
         }
       }
@@ -921,6 +962,7 @@
         setBadgeText("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者"));
         historyCache = [];
         historyLoadedOnce = false;
+        historyLoadError = "";
         ensurePastTargetsLoaded();
       }
 
@@ -968,6 +1010,7 @@
             currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
             setBadgeText("🌐 外部瀏覽器模式（可直接填寫，或點下方按鈕登入 LINE）");
             setLoginButtonVisible(false);
+            renderPastTargetsBar();
             return;
           }
 
@@ -985,6 +1028,7 @@
             currentUser = { userId: "guest_browser", displayName: "外部瀏覽器訪客" };
             setBadgeText("🌐 外部瀏覽器模式（目前為訪客模式）");
             setLoginButtonVisible(true);
+            renderPastTargetsBar();
             return;
           }
 
@@ -994,11 +1038,13 @@
           currentUser = { userId: "liff_error", displayName: "身分未取得" };
           setBadgeText("⚠️ 身分未取得：" + msg);
           setLoginButtonVisible(!liffReady);
+          renderPastTargetsBar();
         }
       }
 
       window.addEventListener("DOMContentLoaded", function() {
         initDraftListeners();
+        renderPastTargetsBar();
         initLiffSafe();
       });
 
@@ -1475,6 +1521,7 @@
           resetBtn.style.display = "block";
           historyCache = [];
           historyLoadedOnce = false;
+          historyLoadError = "";
           ensurePastTargetsLoaded();
           showStatus(
             "success",
@@ -1562,7 +1609,7 @@
           if (!kw) return true;
           const combined = [
             item.日期,
-            item.對象姓名,
+            extractTargetNameFromItem(item),
             item.原始念頭,
             item.反轉前情緒,
             item.反轉後情緒,
@@ -1582,11 +1629,12 @@
           const realIdx = historyCache.indexOf(item);
           const beforeScore = item.反轉前強度 !== "" ? item.反轉前強度 + "分" : "未填";
           const afterScore = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
+          const targetDisplay = extractTargetNameFromItem(item) || "未填";
 
           return (
             '<div class="history-card">' +
               '<div class="history-meta">' +
-                '<span>📅 ' + escapeHtml(item.日期 || item.建立時間) + ' ｜ 👤 對象：' + escapeHtml(item.對象姓名 || "未填") + '</span>' +
+                '<span>📅 ' + escapeHtml(item.日期 || item.建立時間) + ' ｜ 👤 對象：' + escapeHtml(targetDisplay) + '</span>' +
                 '<span class="score-badge">困擾度：' + escapeHtml(beforeScore) + ' → ' + escapeHtml(afterScore) + '</span>' +
               '</div>' +
               '<div class="history-thought">💭 ' + escapeHtml(item.原始念頭 || "（未填寫原始念頭）") + '</div>' +
