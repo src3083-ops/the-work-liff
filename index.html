@@ -427,8 +427,8 @@
       </div>
 
       <label for="批評原因">因為……</label>
-      <div class="pick-bar" aria-label="帶入因為前綴">
-        <button type="button" class="pick-btn" onclick="insertPrefix('批評原因', '因為')">帶入「因為」</button>
+      <div class="pick-bar" aria-label="帶入因為與對象姓名">
+        <button type="button" class="pick-btn" onclick="insertBecauseWithTarget()">帶入「因為＋對象姓名」</button>
       </div>
       <textarea id="批評原因" rows="4" placeholder="寫下讓你產生這個情緒的原因"></textarea>
 
@@ -986,6 +986,13 @@
         clearDraft();
       }
 
+      function insertBecauseWithTarget() {
+        const targetPersonEl = document.getElementById("對象姓名");
+        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
+        const prefixText = personName ? ("因為" + personName) : "因為";
+        insertPrefix("批評原因", prefixText);
+      }
+
       function insertPrefix(targetId, prefixText) {
         const target = document.getElementById(targetId);
         if (!target) return;
@@ -1141,16 +1148,12 @@
         });
         updateEditBanner();
         const saveBtn = document.getElementById("saveBtn");
-        const resetBtn = document.getElementById(getElementIdSafe("resetBtn"));
+        const resetBtn = document.getElementById("resetBtn");
         saveBtn.disabled = false;
         saveBtn.textContent = "💾 儲存功課";
         if (resetBtn) resetBtn.style.display = "none";
         showStatus("", "");
         openHistory();
-      }
-
-      function getElementIdSafe(id) {
-        return id;
       }
 
       function goHome() {
