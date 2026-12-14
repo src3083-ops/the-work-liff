@@ -1082,13 +1082,13 @@
         if (!target) return;
         const personName = getTargetNameValue();
         const basePrefix = personName ? ("我再也不要" + personName) : "我再也不要";
-        const phrase = basePrefix + "被" + traitWord;
+        const phrase = basePrefix + traitWord;
         const current = target.value.trim();
 
         if (!current) {
           target.value = phrase;
         } else if (current === basePrefix) {
-          target.value = current + "被" + traitWord;
+          target.value = current + traitWord;
         } else if (current.indexOf(phrase) === -1) {
           target.value = current + "、" + phrase;
         }
