@@ -476,8 +476,13 @@
       <p>關於這個人和這個情況，你再也不想經歷什麼？</p>
 
       <label for="不想再經歷">我再也不要……</label>
-      <div class="pick-bar" aria-label="帶入我再也不要前綴">
+      <div class="pick-bar" aria-label="帶入我再也不要與對象姓名及特質">
         <button type="button" class="pick-btn" onclick="insertPrefix('不想再經歷', '我再也不要')">帶入「我再也不要」</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantWithTarget()">帶入「我再也不要＋對象姓名」</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('自私')">自私</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不負責任')">不負責任</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('傲慢')">傲慢</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不尊重別人')">不尊重別人</button>
       </div>
       <textarea id="不想再經歷" rows="4" placeholder="例如：我再也不要被他欺騙。我再也不要受到不尊重的對待。"></textarea>
 
@@ -1057,6 +1062,32 @@
         const current = target.value.trim();
         if (!current) {
           target.value = phrase;
+        } else if (current.indexOf(phrase) === -1) {
+          target.value = current + "、" + phrase;
+        }
+        showStatus("", "");
+        onFormEdited();
+        target.focus();
+      }
+
+      function insertDontWantWithTarget() {
+        const personName = getTargetNameValue();
+        const prefixText = personName ? ("我再也不要" + personName) : "我再也不要";
+        insertPrefix("不想再經歷", prefixText);
+      }
+
+      function insertDontWantTargetTrait(traitWord) {
+        const target = document.getElementById("不想再經歷");
+        if (!target) return;
+        const personName = getTargetNameValue();
+        const basePrefix = personName ? ("我再也不要" + personName) : "我再也不要";
+        const phrase = basePrefix + "被" + traitWord;
+        const current = target.value.trim();
+
+        if (!current) {
+          target.value = phrase;
+        } else if (current === basePrefix) {
+          target.value = current + "被" + traitWord;
         } else if (current.indexOf(phrase) === -1) {
           target.value = current + "、" + phrase;
         }
