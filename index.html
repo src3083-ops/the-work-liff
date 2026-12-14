@@ -476,13 +476,14 @@
       <p>關於這個人和這個情況，你再也不想經歷什麼？</p>
 
       <label for="不想再經歷">我再也不要……</label>
-      <div class="pick-bar" aria-label="帶入我再也不要與對象姓名及特質">
+      <div class="pick-bar" aria-label="帶入我再也不要與對象姓名及情境">
         <button type="button" class="pick-btn" onclick="insertPrefix('不想再經歷', '我再也不要')">帶入「我再也不要」</button>
         <button type="button" class="pick-btn" onclick="insertDontWantWithTarget()">帶入「我再也不要＋對象姓名」</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('欺騙我')">欺騙我</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不尊重我')">不尊重我</button>
         <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('自私')">自私</button>
-        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不負責任')">不負責任</button>
         <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('傲慢')">傲慢</button>
-        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不尊重別人')">不尊重別人</button>
+        <button type="button" class="pick-btn" onclick="insertDontWantTargetTrait('不負責任')">不負責任</button>
       </div>
       <textarea id="不想再經歷" rows="4" placeholder="例如：我再也不要被他欺騙。我再也不要受到不尊重的對待。"></textarea>
 
