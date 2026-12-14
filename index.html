@@ -40,6 +40,7 @@
       color: #2c5e45;
       margin-top: 26px;
       margin-bottom: 10px;
+      scroll-margin-top: 16px;
     }
 
     h3 {
@@ -164,6 +165,38 @@
       margin-top: 14px;
     }
 
+    .jump-nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #dce8e0;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+
+    .jump-btn {
+      width: auto;
+      display: inline-block;
+      padding: 5px 10px;
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: bold;
+      border-radius: 999px;
+      background: #eef6f1;
+      color: #2c5e45;
+      border: 1px solid #c5ddd0;
+    }
+
+    .jump-btn:hover:not(:disabled) {
+      background: #dceee3;
+    }
+
     .pick-bar {
       display: flex;
       flex-wrap: wrap;
@@ -192,6 +225,17 @@
       font-size: 12.5px;
       color: #6b7d72;
       margin: 6px 0 4px;
+    }
+
+    .score-compare-box {
+      background: #f4f9f6;
+      border: 1px solid #cde0d4;
+      color: #2c5e45;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin: 8px 0 12px;
+      line-height: 1.5;
     }
 
     .guide-box {
@@ -398,6 +442,14 @@
 
     <div id="formSection" style="display:none; text-align:left; margin-top:16px;">
 
+      <div class="jump-nav" aria-label="快速跳轉章節">
+        <button type="button" class="jump-btn" onclick="scrollToSection('secQ1')">第一題</button>
+        <button type="button" class="jump-btn" onclick="scrollToSection('secFourQ')">四個提問</button>
+        <button type="button" class="jump-btn" onclick="scrollToSection('secReverse')">反轉念頭</button>
+        <button type="button" class="jump-btn" onclick="scrollToSection('secAfter')">反轉後心情</button>
+        <button type="button" class="jump-btn" onclick="scrollToSection('saveBtn')">儲存</button>
+      </div>
+
       <div id="editBanner" class="edit-banner">
         <div id="editBannerText">✏️ 正在編輯歷史功課，儲存後將覆蓋更新原本那一筆。</div>
         <div class="draft-actions">
@@ -413,13 +465,18 @@
         </div>
       </div>
 
-      <h2>第一題：批評鄰人</h2>
+      <h2 id="secQ1">第一題：批評鄰人</h2>
       <p>在這個情況裡，誰讓你感到憤怒、困惑、受傷、傷心或失望？為什麼？</p>
 
       <label for="對象姓名">我對誰感到不舒服？ *</label>
       <input type="text" id="對象姓名" placeholder="例如：某位同事">
       <div id="pastTargetsHint" class="target-hint">曾寫過的對象（點選可快速帶入）：</div>
       <div id="pastTargetsBar" class="pick-bar" aria-label="歷史批評對象快速選取"></div>
+      <div class="pick-bar" aria-label="常見對象快速帶入">
+        <button type="button" class="pick-btn" onclick="selectPastTargetName('某位同事')">某位同事</button>
+        <button type="button" class="pick-btn" onclick="selectPastTargetName('家人')">家人</button>
+        <button type="button" class="pick-btn" onclick="selectPastTargetName('朋友')">朋友</button>
+      </div>
 
       <label for="情緒">我的情緒</label>
       <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入">
@@ -497,7 +554,7 @@
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
-      <h2>🌿 四個提問</h2>
+      <h2 id="secFourQ">🌿 四個提問</h2>
       <p>請從前面六道題目的答案中，選擇一個讓你感到困擾的念頭（可點下方按鈕快速帶入，或自行輸入）。</p>
 
       <div class="pick-bar" aria-label="從前面六題帶入念頭">
@@ -521,7 +578,7 @@
       </div>
 
       <label for="反轉前強度">目前困擾程度（0～10分） *</label>
-      <select id="反轉前強度">
+      <select id="反轉前強度" onchange="updateScoreComparison()">
         <option value="">請選擇</option>
         <option value="0">0分－完全沒有困擾</option>
         <option value="1">1分</option>
@@ -587,7 +644,7 @@
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
-      <h2>🌿 反轉念頭與具體實例</h2>
+      <h2 id="secReverse">🌿 反轉念頭與具體實例</h2>
       <p>請將原始念頭反轉，並尋找生活中真實發生過的具體例子（不必勉強認同反轉念頭，而是探索其他觀點）。</p>
 
       <h3>反轉一：轉向對方</h3>
@@ -652,7 +709,11 @@
 
       <hr style="margin:32px 0; border:1px solid #e5eee8;">
 
-      <h2>🌈 反轉後的心情</h2>
+      <h2 id="secAfter">🌈 反轉後的心情</h2>
+
+      <div id="scoreCompareBox" class="score-compare-box">
+        困擾度對照：尚未選擇反轉前困擾程度
+      </div>
 
       <label for="反轉後情緒">現在的情緒</label>
       <input type="text" id="反轉後情緒" placeholder="可點選下方情緒或帶入第4問，也可自行輸入">
@@ -665,7 +726,7 @@
       </div>
 
       <label for="反轉後強度">目前困擾程度（0～10分）</label>
-      <select id="反轉後強度">
+      <select id="反轉後強度" onchange="updateScoreComparison()">
         <option value="">請選擇</option>
         <option value="0">0分－完全沒有困擾</option>
         <option value="1">1分</option>
@@ -787,6 +848,55 @@
         if (badge) badge.textContent = "⚠️ 程式錯誤：" + msg;
       };
 
+      function scrollToSection(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function focusAndScrollField(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(function() {
+          el.focus();
+        }, 250);
+      }
+
+      function updateScoreComparison() {
+        const box = document.getElementById("scoreCompareBox");
+        const beforeEl = document.getElementById("反轉前強度");
+        const afterEl = document.getElementById("反轉後強度");
+        if (!box || !beforeEl || !afterEl) return;
+
+        const beforeVal = beforeEl.value;
+        const afterVal = afterEl.value;
+
+        if (beforeVal === "") {
+          box.textContent = "困擾度對照：尚未選擇反轉前困擾程度";
+          return;
+        }
+
+        const beforeNum = Number(beforeVal);
+        if (afterVal === "") {
+          box.textContent = "困擾度對照：反轉前 " + beforeNum + " 分 → 尚未選擇目前困擾程度";
+          return;
+        }
+
+        const afterNum = Number(afterVal);
+        const diff = beforeNum - afterNum;
+        let diffText = "";
+        if (diff > 0) {
+          diffText = "（下降 " + diff + " 分）";
+        } else if (diff < 0) {
+          diffText = "（上升 " + Math.abs(diff) + " 分）";
+        } else {
+          diffText = "（持平）";
+        }
+        box.textContent = "困擾度對照：反轉前 " + beforeNum + " 分 → 目前 " + afterNum + " 分 " + diffText;
+      }
+
       function generateRecordId() {
         const d = new Date();
         const pad = function(n) { return n < 10 ? "0" + n : String(n); };
@@ -834,6 +944,7 @@
         if (saveBtn && !saveBtn.disabled && (submitCount > 0 || isEditingHistory)) {
           saveBtn.textContent = "💾 更新此筆功課";
         }
+        updateScoreComparison();
         saveDraft();
       }
 
@@ -1095,6 +1206,7 @@
       window.addEventListener("DOMContentLoaded", function() {
         initDraftListeners();
         renderPastTargetsBar();
+        updateScoreComparison();
         initLiffSafe();
       });
 
@@ -1183,6 +1295,7 @@
         isEditingHistory = pendingDraftIsEditing;
         updateEditBanner();
         updateQuestionFlow();
+        updateScoreComparison();
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
         showStatus("success", "已還原上次暫存的草稿。");
@@ -1436,6 +1549,7 @@
         document.getElementById("historySection").style.display = "none";
         document.getElementById("formSection").style.display = "block";
         updateQuestionFlow();
+        updateScoreComparison();
         checkDraft();
         ensurePastTargetsLoaded();
         showStatus("", "");
@@ -1460,6 +1574,7 @@
         submitCount = 1;
         updateEditBanner();
         updateQuestionFlow();
+        updateScoreComparison();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
@@ -1487,6 +1602,7 @@
           if (el) el.value = "";
         });
         updateEditBanner();
+        updateScoreComparison();
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
         saveBtn.disabled = false;
@@ -1528,12 +1644,15 @@
         });
 
         if (!data["對象姓名"]) {
+          focusAndScrollField("對象姓名");
           throw new Error("請先填寫「我對誰感到不舒服？」");
         }
         if (!data["原始念頭"]) {
+          focusAndScrollField("原始念頭");
           throw new Error("請先填寫「我要探究的念頭」");
         }
         if (data["反轉前強度"] === "") {
+          focusAndScrollField("反轉前強度");
           throw new Error("請選擇「反轉前目前困擾程度（0～10分）」");
         }
 
@@ -1601,6 +1720,7 @@
         updateEditBanner();
         clearDraft();
         updateQuestionFlow();
+        updateScoreComparison();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
