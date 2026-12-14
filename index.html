@@ -436,6 +436,9 @@
       <p>在這個情況裡，你要他／她做怎樣的改變？你要他／她做些什麼？</p>
 
       <label for="想要改變">我要對方……</label>
+      <div class="pick-bar" aria-label="帶入我要與對象姓名">
+        <button type="button" class="pick-btn" onclick="insertWantWithTarget()">帶入「我要＋對象姓名」</button>
+      </div>
       <textarea id="想要改變" rows="4" placeholder="例如：我要他認真聽我說話"></textarea>
 
       <h2>第三題：給對方的建議</h2>
@@ -991,6 +994,13 @@
         const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
         const prefixText = personName ? ("因為" + personName) : "因為";
         insertPrefix("批評原因", prefixText);
+      }
+
+      function insertWantWithTarget() {
+        const targetPersonEl = document.getElementById("對象姓名");
+        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
+        const prefixText = personName ? ("我要" + personName) : "我要";
+        insertPrefix("想要改變", prefixText);
       }
 
       function insertPrefix(targetId, prefixText) {
