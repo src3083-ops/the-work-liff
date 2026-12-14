@@ -412,6 +412,7 @@
 
       <label for="對象姓名">我對誰感到不舒服？ *</label>
       <input type="text" id="對象姓名" placeholder="例如：某位同事">
+      <div id="pastTargetsBar" class="pick-bar" aria-label="歷史批評對象快速選取" style="display:none;"></div>
 
       <label for="情緒">我的情緒</label>
       <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入">
@@ -762,6 +763,7 @@
 
       let liffReady = false;
       let historyCache = [];
+      let historyLoadedOnce = false;
       let pendingDraft = null;
       let pendingDraftRecordId = "";
       let pendingDraftIsEditing = false;
@@ -834,12 +836,92 @@
         });
       }
 
+      function getUniquePastTargets() {
+        const seen = {};
+        const names = [];
+        historyCache.forEach(function(item) {
+          if (!item) return;
+          const raw = item["對象姓名"];
+          if (raw === undefined || raw === null) return;
+          const name = String(raw).trim();
+          if (!name || seen[name]) return;
+          seen[name] = true;
+          names.push(name);
+        });
+        return names;
+      }
+
+      function selectPastTargetName(name) {
+        const input = document.getElementById("對象姓名");
+        if (!input) return;
+        input.value = name;
+        showStatus("", "");
+        onFormEdited();
+        input.focus();
+      }
+
+      function renderPastTargetsBar() {
+        const bar = document.getElementById("pastTargetsBar");
+        if (!bar) return;
+        const names = getUniquePastTargets();
+        if (names.length === 0) {
+          bar.style.display = "none";
+          bar.innerHTML = "";
+          return;
+        }
+        bar.style.display = "flex";
+        bar.innerHTML = names.map(function(name) {
+          return (
+            '<button type="button" class="pick-btn" onclick="selectPastTargetName(\'' +
+            escapeHtml(name).replace(/'/g, "&#39;") +
+            '\')">' +
+            escapeHtml(name) +
+            "</button>"
+          );
+        }).join("");
+      }
+
+      async function fetchHistoryRecords(forceRefresh) {
+        if (!forceRefresh && historyLoadedOnce) {
+          return historyCache;
+        }
+        const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
+        const resp = await fetch(url);
+        const result = await resp.json();
+        if (!resp.ok || !result.ok) {
+          throw new Error(result.error || "讀取歷史紀錄失敗");
+        }
+        historyCache = Array.isArray(result.data) ? result.data : [];
+        historyLoadedOnce = true;
+        renderPastTargetsBar();
+        return historyCache;
+      }
+
+      async function ensurePastTargetsLoaded() {
+        if (historyLoadedOnce) {
+          renderPastTargetsBar();
+          return;
+        }
+        if (!currentUser.userId || currentUser.userId === "guest_browser" || currentUser.userId === "liff_error") {
+          renderPastTargetsBar();
+          return;
+        }
+        try {
+          await fetchHistoryRecords(false);
+        } catch (e) {
+          renderPastTargetsBar();
+        }
+      }
+
       async function loadLoggedInProfile() {
         const profile = await liff.getProfile();
         currentUser.userId = (profile && profile.userId) ? profile.userId : "";
         currentUser.displayName = (profile && profile.displayName) ? profile.displayName : "";
         setLoginButtonVisible(false);
         setBadgeText("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者"));
+        historyCache = [];
+        historyLoadedOnce = false;
+        ensurePastTargetsLoaded();
       }
 
       async function loginWithLine() {
@@ -862,7 +944,6 @@
 
           if (liff.isLoggedIn()) {
             await loadLoggedInProfile();
-            historyCache = [];
             return;
           }
 
@@ -1260,6 +1341,7 @@
         document.getElementById("formSection").style.display = "block";
         updateQuestionFlow();
         checkDraft();
+        ensurePastTargetsLoaded();
         showStatus("", "");
       }
 
@@ -1295,6 +1377,7 @@
         document.getElementById("homeButtons").style.display = "none";
         document.getElementById("historySection").style.display = "none";
         document.getElementById("formSection").style.display = "block";
+        renderPastTargetsBar();
         showStatus("success", "已載入歷史功課（" + (item["日期"] || item["建立時間"] || "") + "｜" + (item["對象姓名"] || "") + "），修改後按「更新此筆功課」即可覆蓋原本那一筆。");
         document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
       }
@@ -1391,6 +1474,8 @@
           saveBtn.textContent = "💾 更新此筆功課";
           resetBtn.style.display = "block";
           historyCache = [];
+          historyLoadedOnce = false;
+          ensurePastTargetsLoaded();
           showStatus(
             "success",
             isUpdate
@@ -1437,7 +1522,7 @@
         const statusEl = document.getElementById("historyStatus");
         const listEl = document.getElementById("historyList");
 
-        if (historyCache.length > 0) {
+        if (historyLoadedOnce) {
           renderHistory();
           return;
         }
@@ -1446,13 +1531,7 @@
         listEl.innerHTML = "";
 
         try {
-          const url = GAS_WEB_APP_URL + "?action=history&userId=" + encodeURIComponent(currentUser.userId || "");
-          const resp = await fetch(url);
-          const result = await resp.json();
-          if (!resp.ok || !result.ok) {
-            throw new Error(result.error || "讀取歷史紀錄失敗");
-          }
-          historyCache = Array.isArray(result.data) ? result.data : [];
+          await fetchHistoryRecords(false);
           renderHistory();
         } catch (err) {
           statusEl.textContent = "❌ 讀取失敗：" + (err && err.message ? err.message : err);
