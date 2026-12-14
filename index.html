@@ -445,6 +445,10 @@
       <p>在這個情況下，你想給他／她什麼樣的建議？</p>
 
       <label for="給對方建議">他／她應該……或不應該……</label>
+      <div class="pick-bar" aria-label="帶入對象姓名與應該或不應該">
+        <button type="button" class="pick-btn" onclick="insertTargetAdvice('應該')">帶入「對象姓名＋應該」</button>
+        <button type="button" class="pick-btn" onclick="insertTargetAdvice('不應該')">帶入「對象姓名＋不應該」</button>
+      </div>
       <textarea id="給對方建議" rows="4" placeholder="例如：他應該尊重我的意見。他不應該隨便批評別人。"></textarea>
 
       <h2>第四題：我需要對方做什麼？</h2>
@@ -1003,6 +1007,13 @@
         insertPrefix("想要改變", prefixText);
       }
 
+      function insertTargetAdvice(modalWord) {
+        const targetPersonEl = document.getElementById("對象姓名");
+        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
+        const prefixText = personName ? (personName + modalWord) : modalWord;
+        insertPrefix("給對方建議", prefixText);
+      }
+
       function insertPrefix(targetId, prefixText) {
         const target = document.getElementById(targetId);
         if (!target) return;
@@ -1158,12 +1169,16 @@
         });
         updateEditBanner();
         const saveBtn = document.getElementById("saveBtn");
-        const resetBtn = document.getElementById("resetBtn");
+        const resetBtn = document.getElementById(getElementIdSafe("resetBtn"));
         saveBtn.disabled = false;
         saveBtn.textContent = "💾 儲存功課";
         if (resetBtn) resetBtn.style.display = "none";
         showStatus("", "");
         openHistory();
+      }
+
+      function getElementIdSafe(id) {
+        return id;
       }
 
       function goHome() {
