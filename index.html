@@ -445,9 +445,9 @@
       <p>在這個情況下，你想給他／她什麼樣的建議？</p>
 
       <label for="給對方建議">他／她應該……或不應該……</label>
-      <div class="pick-bar" aria-label="帶入對象姓名與應該或不應該">
-        <button type="button" class="pick-btn" onclick="insertTargetAdvice('應該')">帶入「對象姓名＋應該」</button>
-        <button type="button" class="pick-btn" onclick="insertTargetAdvice('不應該')">帶入「對象姓名＋不應該」</button>
+      <div class="pick-bar" aria-label="帶入對象姓名與應該或不應該與第二題事由">
+        <button type="button" class="pick-btn" onclick="insertTargetAdviceWithReason('應該')">帶入「對象姓名＋應該＋第2題事由」</button>
+        <button type="button" class="pick-btn" onclick="insertTargetAdviceWithReason('不應該')">帶入「對象姓名＋不應該＋第2題事由」</button>
       </div>
       <textarea id="給對方建議" rows="4" placeholder="例如：他應該尊重我的意見。他不應該隨便批評別人。"></textarea>
 
@@ -455,12 +455,21 @@
       <p>在這個情況下，為了讓你高興，你需要他／她怎麼想、說、感覺或做？</p>
 
       <label for="需要對方">我需要對方……</label>
+      <div class="pick-bar" aria-label="帶入我需要與對象姓名與第二題事由">
+        <button type="button" class="pick-btn" onclick="insertNeedWithTargetAndReason()">帶入「我需要＋對象姓名＋第2題事由」</button>
+      </div>
       <textarea id="需要對方" rows="4" placeholder="例如：我需要他認真聆聽我說話，理解我的感受。"></textarea>
 
       <h2>第五題：你認為對方是怎樣的人？</h2>
       <p>在這個情況下，你對他／她有什麼看法？請列出來，可以瑣碎和苛刻。</p>
 
       <label for="對方評價">他／她是個怎樣的人？</label>
+      <div class="pick-bar" aria-label="帶入對象姓名與常見負面評價">
+        <button type="button" class="pick-btn" onclick="insertTargetTrait('自私的人')">自私的人</button>
+        <button type="button" class="pick-btn" onclick="insertTargetTrait('不負責任的人')">不負責任的人</button>
+        <button type="button" class="pick-btn" onclick="insertTargetTrait('傲慢的人')">傲慢的人</button>
+        <button type="button" class="pick-btn" onclick="insertTargetTrait('不尊重別人的人')">不尊重別人的人</button>
+      </div>
       <textarea id="對方評價" rows="4" placeholder="例如：他很自私、不負責任、傲慢、不尊重別人。"></textarea>
 
       <h2>第六題：我再也不想經歷什麼？</h2>
@@ -993,25 +1002,67 @@
         clearDraft();
       }
 
-      function insertBecauseWithTarget() {
+      function getTargetNameValue() {
         const targetPersonEl = document.getElementById("對象姓名");
-        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
+        return targetPersonEl ? targetPersonEl.value.trim() : "";
+      }
+
+      function getSecondQuestionReason(personName) {
+        const wantEl = document.getElementById("想要改變");
+        const raw = wantEl ? wantEl.value.trim() : "";
+        if (!raw) return "";
+        const firstLine = raw.split(/\r?\n/)[0].trim();
+        let reason = firstLine;
+        if (personName && reason.indexOf("我要" + personName) === 0) {
+          reason = reason.slice(("我要" + personName).length).trim();
+        } else if (reason.indexOf("我要對方") === 0) {
+          reason = reason.slice("我要對方".length).trim();
+        } else if (reason.indexOf("我要") === 0) {
+          reason = reason.slice("我要".length).trim();
+        }
+        return reason || firstLine;
+      }
+
+      function insertBecauseWithTarget() {
+        const personName = getTargetNameValue();
         const prefixText = personName ? ("因為" + personName) : "因為";
         insertPrefix("批評原因", prefixText);
       }
 
       function insertWantWithTarget() {
-        const targetPersonEl = document.getElementById("對象姓名");
-        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
+        const personName = getTargetNameValue();
         const prefixText = personName ? ("我要" + personName) : "我要";
         insertPrefix("想要改變", prefixText);
       }
 
-      function insertTargetAdvice(modalWord) {
-        const targetPersonEl = document.getElementById("對象姓名");
-        const personName = targetPersonEl ? targetPersonEl.value.trim() : "";
-        const prefixText = personName ? (personName + modalWord) : modalWord;
-        insertPrefix("給對方建議", prefixText);
+      function insertTargetAdviceWithReason(modalWord) {
+        const personName = getTargetNameValue();
+        const reason = getSecondQuestionReason(personName);
+        const sentence = (personName ? (personName + modalWord) : modalWord) + reason;
+        insertPrefix("給對方建議", sentence);
+      }
+
+      function insertNeedWithTargetAndReason() {
+        const personName = getTargetNameValue();
+        const reason = getSecondQuestionReason(personName);
+        const sentence = "我需要" + (personName ? (personName + reason) : reason);
+        insertPrefix("需要對方", sentence);
+      }
+
+      function insertTargetTrait(traitLabel) {
+        const target = document.getElementById("對方評價");
+        if (!target) return;
+        const personName = getTargetNameValue();
+        const phrase = (personName ? (personName + "是個") : "是個") + traitLabel;
+        const current = target.value.trim();
+        if (!current) {
+          target.value = phrase;
+        } else if (current.indexOf(phrase) === -1) {
+          target.value = current + "、" + phrase;
+        }
+        showStatus("", "");
+        onFormEdited();
+        target.focus();
       }
 
       function insertPrefix(targetId, prefixText) {
@@ -1169,16 +1220,12 @@
         });
         updateEditBanner();
         const saveBtn = document.getElementById("saveBtn");
-        const resetBtn = document.getElementById(getElementIdSafe("resetBtn"));
+        const resetBtn = document.getElementById("resetBtn");
         saveBtn.disabled = false;
         saveBtn.textContent = "💾 儲存功課";
         if (resetBtn) resetBtn.style.display = "none";
         showStatus("", "");
         openHistory();
-      }
-
-      function getElementIdSafe(id) {
-        return id;
       }
 
       function goHome() {
