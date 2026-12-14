@@ -191,7 +191,7 @@
     .target-hint {
       font-size: 12.5px;
       color: #6b7d72;
-      margin: 4px 0 6px;
+      margin: 6px 0 4px;
     }
 
     .guide-box {
@@ -418,8 +418,8 @@
 
       <label for="對象姓名">我對誰感到不舒服？ *</label>
       <input type="text" id="對象姓名" placeholder="例如：某位同事">
-      <div id="pastTargetsHint" class="target-hint"></div>
-      <div id="pastTargetsBar" class="pick-bar" aria-label="歷史批評對象快速選取" style="display:none;"></div>
+      <div id="pastTargetsHint" class="target-hint">曾寫過的對象（點選可快速帶入）：</div>
+      <div id="pastTargetsBar" class="pick-bar" aria-label="歷史批評對象快速選取"></div>
 
       <label for="情緒">我的情緒</label>
       <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入">
@@ -733,6 +733,7 @@
       const LIFF_ID = "2013028940-dGSRRz4D";
       const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlwPiUTYC-5pzIQJ1-kudg-DX0TfFirIDvq3jvzu8OkwtHyVJzMK9Gb-b4eEQXS-_s/exec";
       const DRAFT_KEY_PREFIX = "the_work_draft_v1_";
+      const KNOWN_TARGETS_KEY_PREFIX = "the_work_known_targets_v1_";
 
       const FIELD_IDS = [
         "對象姓名",
@@ -844,6 +845,40 @@
         });
       }
 
+      function getKnownTargetsStorageKey() {
+        return KNOWN_TARGETS_KEY_PREFIX + (currentUser.userId || "default");
+      }
+
+      function readStoredKnownTargets() {
+        try {
+          if (typeof localStorage === "undefined") return [];
+          const raw = localStorage.getItem(getKnownTargetsStorageKey());
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeStoredKnownTargets(names) {
+        try {
+          if (typeof localStorage === "undefined") return;
+          localStorage.setItem(getKnownTargetsStorageKey(), JSON.stringify(names));
+        } catch (e) {}
+      }
+
+      function rememberTargetName(name) {
+        const clean = name ? String(name).trim() : "";
+        if (!clean) return;
+        const current = readStoredKnownTargets();
+        if (current.indexOf(clean) === -1) {
+          current.push(clean);
+          writeStoredKnownTargets(current);
+        }
+        renderPastTargetsBar();
+      }
+
       function extractTargetNameFromItem(item) {
         if (!item || typeof item !== "object") return "";
         const keys = ["對象姓名", "targetName", "對象", "姓名"];
@@ -859,12 +894,21 @@
       function getUniquePastTargets() {
         const seen = {};
         const names = [];
+
         historyCache.forEach(function(item) {
           const name = extractTargetNameFromItem(item);
           if (!name || seen[name]) return;
           seen[name] = true;
           names.push(name);
         });
+
+        readStoredKnownTargets().forEach(function(rawName) {
+          const name = rawName ? String(rawName).trim() : "";
+          if (!name || seen[name]) return;
+          seen[name] = true;
+          names.push(name);
+        });
+
         return names;
       }
 
@@ -884,7 +928,7 @@
 
         const names = getUniquePastTargets();
         if (names.length > 0) {
-          hint.textContent = "曾寫過的對象（點選可快速帶入）：";
+          hint.textContent = "曾寫過的對象（點選可快速帶入；新輸入的姓名儲存後下次也會出現在此）：";
           bar.style.display = "flex";
           bar.innerHTML = names.map(function(name) {
             return (
@@ -901,14 +945,12 @@
         bar.style.display = "none";
         bar.innerHTML = "";
 
-        if (!currentUser.userId || currentUser.userId === "guest_browser" || currentUser.userId === "liff_error") {
-          hint.textContent = "登入 LINE 後可自動帶出曾寫過的對象姓名。";
-        } else if (historyLoadError) {
-          hint.textContent = "目前無法讀取歷史對象姓名（" + historyLoadError + "）。";
-        } else if (!historyLoadedOnce) {
+        if (historyLoadError) {
+          hint.textContent = "目前無法讀取歷史姓名（" + historyLoadError + "），輸入新姓名儲存後下次可直接點選。";
+        } else if (!historyLoadedOnce && currentUser.userId && currentUser.userId !== "guest_browser" && currentUser.userId !== "liff_error") {
           hint.textContent = "正在讀取曾寫過的對象姓名……";
         } else {
-          hint.textContent = "目前尚無歷史對象姓名紀錄。";
+          hint.textContent = "尚無已記錄的對象姓名；輸入新姓名並儲存後，下次開啟即可點選。";
         }
       }
 
@@ -934,6 +976,12 @@
         }
         historyCache = rows;
         historyLoadedOnce = true;
+
+        const merged = getUniquePastTargets();
+        if (merged.length > 0) {
+          writeStoredKnownTargets(merged);
+        }
+
         renderPastTargetsBar();
         return historyCache;
       }
@@ -1502,6 +1550,7 @@
 
         try {
           const data = collectFormData();
+          rememberTargetName(data["對象姓名"]);
           saveBtn.disabled = true;
           saveBtn.textContent = isUpdate ? "⏳ 正在覆蓋更新，請稍候……" : "⏳ 正在儲存，請稍候……";
           showStatus("", "");
