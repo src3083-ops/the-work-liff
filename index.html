@@ -176,7 +176,7 @@
       flex-wrap: wrap;
       gap: 6px;
       padding: 8px 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       background: rgba(255, 255, 255, 0.96);
       border: 1px solid #dce8e0;
       border-radius: 12px;
@@ -198,6 +198,74 @@
 
     .jump-btn:hover:not(:disabled) {
       background: #dceee3;
+    }
+
+    .progress-card {
+      background: #f7fbf8;
+      border: 1px solid #d5e5db;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #2c4738;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-weight: bold;
+      font-size: 13.5px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e1eee6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #36845e;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .checklist-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .check-chip {
+      width: auto;
+      display: inline-block;
+      padding: 4px 10px;
+      margin: 0;
+      font-size: 12px;
+      font-weight: bold;
+      border-radius: 999px;
+      border: 1px solid #c9dcd0;
+      background: #fff;
+      color: #6b7d72;
+    }
+
+    .check-chip.done {
+      background: #e6f4ea;
+      color: #1e6b38;
+      border-color: #9fd3b0;
+    }
+
+    .check-chip.required-missing {
+      background: #fff8e8;
+      color: #8a5a00;
+      border-color: #ebd08b;
     }
 
     .pick-bar {
@@ -634,6 +702,17 @@
         <button type="button" class="jump-btn" onclick="scrollToSection('saveBtn')">儲存</button>
       </div>
 
+      <div class="progress-card" id="formProgressCard" aria-label="表單填寫進度">
+        <div class="progress-header">
+          <span id="progressCountText">填寫進度：0 / 26 欄（0%）</span>
+          <span id="requiredStatusText">必填：0 / 3 項已完成</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="checklist-row" id="keyFieldChips"></div>
+      </div>
+
       <div id="editBanner" class="edit-banner">
         <div id="editBannerText">✏️ 正在編輯歷史功課，儲存後將覆蓋更新原本那一筆。</div>
         <div class="draft-actions">
@@ -642,7 +721,7 @@
       </div>
 
       <div id="draftBanner" class="draft-banner">
-        <div>💾 偵測到上次尚未送出的功課草稿，是否要還原？</div>
+        <div id="draftBannerText">💾 偵測到上次尚未送出的功課草稿，是否要還原？</div>
         <div class="draft-actions">
           <button type="button" class="primary" onclick="restoreDraft()">還原草稿</button>
           <button type="button" class="secondary" onclick="discardDraft()">捨棄草稿</button>
@@ -1038,6 +1117,16 @@
         "反轉心得"
       ];
 
+      const KEY_PROGRESS_ITEMS = [
+        { id: "對象姓名", label: "對象姓名", required: true },
+        { id: "原始念頭", label: "原始念頭", required: true },
+        { id: "反轉前強度", label: "反轉前強度", required: true },
+        { id: "反轉1", label: "反轉一", required: false },
+        { id: "反轉2", label: "反轉二", required: false },
+        { id: "反轉3", label: "反轉三", required: false },
+        { id: "反轉心得", label: "反轉心得", required: false }
+      ];
+
       let currentUser = {
         userId: "",
         displayName: ""
@@ -1050,6 +1139,7 @@
       let pendingDraft = null;
       let pendingDraftRecordId = "";
       let pendingDraftIsEditing = false;
+      let pendingDraftSavedAt = "";
       let submitCount = 0;
       let currentRecordId = "";
       let isEditingHistory = false;
@@ -1083,6 +1173,81 @@
         setTimeout(function() {
           el.focus();
         }, 250);
+      }
+
+      function updateFormProgress() {
+        const countText = document.getElementById("progressCountText");
+        const reqText = document.getElementById("requiredStatusText");
+        const fillEl = document.getElementById("progressFill");
+        const chipsEl = document.getElementById("keyFieldChips");
+        if (!countText || !reqText || !fillEl || !chipsEl) return;
+
+        let filledCount = 0;
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el && String(el.value || "").trim() !== "") {
+            filledCount += 1;
+          }
+        });
+
+        const total = FIELD_IDS.length;
+        const pct = Math.round((filledCount / total) * 100);
+        countText.textContent = "填寫進度：" + filledCount + " / " + total + " 欄（" + pct + "%）";
+        fillEl.style.width = pct + "%";
+
+        const requiredIds = ["對象姓名", "原始念頭", "反轉前強度"];
+        let reqDone = 0;
+        requiredIds.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el && String(el.value || "").trim() !== "") {
+            reqDone += 1;
+          }
+        });
+
+        if (reqDone === requiredIds.length) {
+          reqText.textContent = "必填：3 / 3 項已完成 ✅";
+        } else {
+          reqText.textContent = "必填：" + reqDone + " / 3 項已完成";
+        }
+
+        chipsEl.innerHTML = KEY_PROGRESS_ITEMS.map(function(item) {
+          const el = document.getElementById(item.id);
+          const isDone = Boolean(el && String(el.value || "").trim() !== "");
+          let cls = "check-chip";
+          let prefix = "";
+          if (isDone) {
+            cls += " done";
+            prefix = "✓ ";
+          } else if (item.required) {
+            cls += " required-missing";
+            prefix = "* ";
+          }
+          return (
+            '<button type="button" class="' + cls + '" onclick="focusAndScrollField(\'' +
+            item.id +
+            '\')">' +
+            prefix +
+            escapeHtml(item.label) +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      function formatDraftSavedTime(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        const pad = function(n) { return n < 10 ? "0" + n : String(n); };
+        const now = new Date();
+        const hhmm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+        const isToday =
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
+        if (isToday) {
+          return "今天 " + hhmm;
+        }
+        return (d.getMonth() + 1) + "/" + d.getDate() + " " + hhmm;
       }
 
       function updateScoreComparison() {
@@ -1167,6 +1332,7 @@
           saveBtn.textContent = "💾 更新此筆功課";
         }
         updateScoreComparison();
+        updateFormProgress();
         saveDraft();
       }
 
@@ -1294,6 +1460,7 @@
         updateEditBanner();
         updateQuestionFlow();
         updateScoreComparison();
+        updateFormProgress();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
@@ -1621,6 +1788,7 @@
         initDraftListeners();
         renderPastTargetsBar();
         updateScoreComparison();
+        updateFormProgress();
         initLiffSafe();
       });
 
@@ -1668,6 +1836,7 @@
         pendingDraft = null;
         pendingDraftRecordId = "";
         pendingDraftIsEditing = false;
+        pendingDraftSavedAt = "";
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
         try {
@@ -1679,6 +1848,7 @@
 
       function checkDraft() {
         const banner = document.getElementById("draftBanner");
+        const textEl = document.getElementById("draftBannerText");
         if (!banner) return;
         try {
           if (typeof localStorage === "undefined") {
@@ -1695,6 +1865,12 @@
             pendingDraft = parsed.data;
             pendingDraftRecordId = parsed.recordId || "";
             pendingDraftIsEditing = Boolean(parsed.isEditing);
+            pendingDraftSavedAt = formatDraftSavedTime(parsed.savedAt);
+            if (textEl) {
+              textEl.textContent = pendingDraftSavedAt
+                ? ("💾 偵測到上次尚未送出的功課草稿（存於 " + pendingDraftSavedAt + "），是否要還原？")
+                : "💾 偵測到上次尚未送出的功課草稿，是否要還原？";
+            }
             banner.style.display = "block";
           } else {
             banner.style.display = "none";
@@ -1720,6 +1896,7 @@
         updateEditBanner();
         updateQuestionFlow();
         updateScoreComparison();
+        updateFormProgress();
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
         showStatus("success", "已還原上次暫存的草稿。");
@@ -1975,6 +2152,7 @@
         document.getElementById("formSection").style.display = "block";
         updateQuestionFlow();
         updateScoreComparison();
+        updateFormProgress();
         checkDraft();
         ensurePastTargetsLoaded();
         showStatus("", "");
@@ -2001,6 +2179,7 @@
         updateEditBanner();
         updateQuestionFlow();
         updateScoreComparison();
+        updateFormProgress();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
@@ -2031,6 +2210,7 @@
         clearDraft();
         updateEditBanner();
         updateScoreComparison();
+        updateFormProgress();
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
         saveBtn.disabled = false;
@@ -2130,6 +2310,7 @@
           historyLoadedOnce = false;
           historyLoadError = "";
           ensurePastTargetsLoaded();
+          updateFormProgress();
           showStatus(
             "success",
             isUpdate
@@ -2159,6 +2340,7 @@
         clearDraft();
         updateQuestionFlow();
         updateScoreComparison();
+        updateFormProgress();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
