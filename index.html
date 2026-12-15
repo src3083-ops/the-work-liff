@@ -316,11 +316,44 @@
       border: 1px solid #f6aea9;
     }
 
+    .history-filter-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .history-filter-row select {
+      flex: 1;
+      min-width: 180px;
+      font-size: 14.5px;
+      padding: 10px 12px;
+    }
+
+    .target-stats-card {
+      display: none;
+      background: #f4f9f6;
+      border: 1px solid #cde0d4;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      color: #2c5e45;
+      line-height: 1.6;
+    }
+
+    .target-stats-title {
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-size: 14.5px;
+    }
+
     .history-toolbar {
       display: flex;
       gap: 8px;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .history-toolbar input[type="search"] {
@@ -434,6 +467,18 @@
       line-height: 1.7;
       color: #3a4e42;
       white-space: pre-line;
+    }
+
+    .reverse-summary-box {
+      background: #f4f9f6;
+      border: 1px solid #d5e5db;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #2c4738;
+      white-space: normal;
     }
 
     .detail-item {
@@ -871,6 +916,14 @@
     <div id="historySection" style="display:none; text-align:left; margin-top:16px;">
       <h2>📖 我的歷史功課</h2>
 
+      <div class="history-filter-row">
+        <select id="historyTargetFilter" aria-label="依對象篩選歷史紀錄" onchange="renderHistory()">
+          <option value="">全部對象</option>
+        </select>
+      </div>
+
+      <div id="targetStatsCard" class="target-stats-card"></div>
+
       <div class="history-toolbar">
         <input type="search"
                id="historySearch"
@@ -1139,6 +1192,92 @@
         return names;
       }
 
+      function populateHistoryTargetFilter() {
+        const selectEl = document.getElementById("historyTargetFilter");
+        if (!selectEl) return;
+        const prevVal = selectEl.value;
+        const seen = {};
+        const names = [];
+
+        historyCache.forEach(function(item) {
+          const name = extractTargetNameFromItem(item);
+          if (!name || seen[name]) return;
+          seen[name] = true;
+          names.push(name);
+        });
+
+        selectEl.innerHTML = '<option value="">全部對象（' + historyCache.length + ' 筆）</option>' +
+          names.map(function(name) {
+            return '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+          }).join("");
+
+        if (prevVal && seen[prevVal]) {
+          selectEl.value = prevVal;
+        } else {
+          selectEl.value = "";
+        }
+      }
+
+      function renderTargetStats(selectedTarget) {
+        const card = document.getElementById("targetStatsCard");
+        if (!card) return;
+
+        if (!selectedTarget) {
+          card.style.display = "none";
+          card.innerHTML = "";
+          return;
+        }
+
+        const matched = historyCache.filter(function(item) {
+          return extractTargetNameFromItem(item) === selectedTarget;
+        });
+
+        if (matched.length === 0) {
+          card.style.display = "none";
+          card.innerHTML = "";
+          return;
+        }
+
+        let comparableCount = 0;
+        let totalDiff = 0;
+
+        matched.forEach(function(item) {
+          const bRaw = item.反轉前強度;
+          const aRaw = item.反轉後強度;
+          if (bRaw !== "" && bRaw !== undefined && bRaw !== null && aRaw !== "" && aRaw !== undefined && aRaw !== null) {
+            const bNum = Number(bRaw);
+            const aNum = Number(aRaw);
+            if (!Number.isNaN(bNum) && !Number.isNaN(aNum)) {
+              comparableCount += 1;
+              totalDiff += (bNum - aNum);
+            }
+          }
+        });
+
+        let diffSummary = "尚無完整前後分數可計算";
+        if (comparableCount > 0) {
+          const avgDiff = totalDiff / comparableCount;
+          const rounded = Math.round(avgDiff * 10) / 10;
+          if (rounded > 0) {
+            diffSummary = "平均下降 " + rounded + " 分（共 " + comparableCount + " 筆有前後分數）";
+          } else if (rounded < 0) {
+            diffSummary = "平均上升 " + Math.abs(rounded) + " 分（共 " + comparableCount + " 筆有前後分數）";
+          } else {
+            diffSummary = "平均持平（0 分，共 " + comparableCount + " 筆有前後分數）";
+          }
+        }
+
+        const latestItem = matched[0];
+        const latestThought = (latestItem && latestItem.原始念頭) ? String(latestItem.原始念頭).trim() : "—";
+        const latestDate = (latestItem && (latestItem.日期 || latestItem.建立時間)) ? String(latestItem.日期 || latestItem.建立時間) : "";
+
+        card.style.display = "block";
+        card.innerHTML =
+          '<div class="target-stats-title">👤 對象回顧：「' + escapeHtml(selectedTarget) + '」</div>' +
+          '<div>• 累計紀錄：<strong>' + matched.length + '</strong> 筆 ｜ 困擾度變化：<strong>' + escapeHtml(diffSummary) + '</strong></div>' +
+          '<div>• 最近一次（' + escapeHtml(latestDate || "近期") + '）：' + escapeHtml(latestThought) + '</div>';
+      }
+
       function selectPastTargetName(name) {
         const input = document.getElementById("對象姓名");
         if (!input) return;
@@ -1184,6 +1323,7 @@
       async function fetchHistoryRecords(forceRefresh) {
         if (!forceRefresh && historyLoadedOnce) {
           renderPastTargetsBar();
+          populateHistoryTargetFilter();
           return historyCache;
         }
         historyLoadError = "";
@@ -1210,6 +1350,7 @@
         }
 
         renderPastTargetsBar();
+        populateHistoryTargetFilter();
         return historyCache;
       }
 
@@ -1904,6 +2045,7 @@
         const listEl = document.getElementById("historyList");
 
         if (historyLoadedOnce) {
+          populateHistoryTargetFilter();
           renderHistory();
           return;
         }
@@ -1941,15 +2083,23 @@
       }
 
       function renderHistory() {
+        const targetSelect = document.getElementById("historyTargetFilter");
+        const selectedTarget = targetSelect ? targetSelect.value : "";
         const kw = (document.getElementById("historySearch").value || "").trim().toLowerCase();
         const statusEl = document.getElementById("historyStatus");
         const listEl = document.getElementById("historyList");
 
+        renderTargetStats(selectedTarget);
+
         const filtered = historyCache.filter(function(item) {
+          const itemTarget = extractTargetNameFromItem(item);
+          if (selectedTarget && itemTarget !== selectedTarget) {
+            return false;
+          }
           if (!kw) return true;
           const combined = [
             item.日期,
-            extractTargetNameFromItem(item),
+            itemTarget,
             item.原始念頭,
             item.反轉前情緒,
             item.反轉後情緒,
@@ -1994,6 +2144,12 @@
                 '</button>' +
               '</div>' +
               '<div id="detail_' + realIdx + '" class="detail-box">' +
+                '<div class="reverse-summary-box">' +
+                  '<div><strong>🔍 轉念對照：</strong>' + escapeHtml(item.原始念頭 || "—") + '（' + escapeHtml(beforeScore) + ' → ' + escapeHtml(afterScore) + '）</div>' +
+                  '<div><strong>反轉一：</strong>' + escapeHtml(item.反轉1 || "—") + '</div>' +
+                  '<div><strong>反轉二：</strong>' + escapeHtml(item.反轉2 || "—") + '</div>' +
+                  '<div><strong>反轉三：</strong>' + escapeHtml(item.反轉3 || "—") + '</div>' +
+                '</div>' +
                 '<div class="detail-item"><span class="detail-label">【一、批評鄰人】</span>' + escapeHtml(item.批評原因) + '</div>' +
                 '<div class="detail-item"><span class="detail-label">【二、想要改變】</span>' + escapeHtml(item.想要改變) + '</div>' +
                 '<div class="detail-item"><span class="detail-label">【三、給對方建議】</span>' + escapeHtml(item.給對方建議) + '</div>' +
