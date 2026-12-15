@@ -349,6 +349,21 @@
       font-size: 14.5px;
     }
 
+    .new-with-target-btn {
+      width: auto;
+      display: inline-block;
+      padding: 7px 12px;
+      margin: 8px 0 0;
+      font-size: 13px;
+      border-radius: 8px;
+      background: #36845e;
+      color: #fff;
+    }
+
+    .new-with-target-btn:hover:not(:disabled) {
+      background: #2c6e4e;
+    }
+
     .history-toolbar {
       display: flex;
       gap: 8px;
@@ -456,6 +471,46 @@
 
     .edit-record-btn:hover:not(:disabled) {
       background: #2c6e4e;
+    }
+
+    .followup-btn {
+      width: auto;
+      display: inline-block;
+      padding: 8px 14px;
+      margin: 0;
+      font-size: 14px;
+      border-radius: 8px;
+      background: #e5f1e9;
+      color: #2c5e45;
+      border: 1px solid #b9d2c2;
+    }
+
+    .followup-btn:hover:not(:disabled) {
+      background: #d5e8dc;
+    }
+
+    .copy-summary-btn {
+      width: auto;
+      display: inline-block;
+      padding: 7px 12px;
+      margin: 0 0 10px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: #eef6f1;
+      color: #2c5e45;
+      border: 1px solid #b9d2c2;
+    }
+
+    .copy-summary-btn:hover:not(:disabled) {
+      background: #dceee3;
+    }
+
+    .copy-feedback {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 12.5px;
+      color: #1e6b38;
+      font-weight: bold;
     }
 
     .detail-box {
@@ -1218,6 +1273,46 @@
         }
       }
 
+      function startNewFormWithTarget(targetName) {
+        const cleanTarget = targetName ? String(targetName).trim() : "";
+        FIELD_IDS.forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        submitCount = 0;
+        isEditingHistory = false;
+        currentRecordId = generateRecordId();
+        clearDraft();
+
+        const targetInput = document.getElementById("對象姓名");
+        if (targetInput && cleanTarget) {
+          targetInput.value = cleanTarget;
+          rememberTargetName(cleanTarget);
+        }
+
+        hasUnsavedChanges = Boolean(cleanTarget);
+        updateEditBanner();
+        updateQuestionFlow();
+        updateScoreComparison();
+
+        const saveBtn = document.getElementById("saveBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "💾 儲存功課";
+        if (resetBtn) resetBtn.style.display = "none";
+
+        document.getElementById("homeButtons").style.display = "none";
+        document.getElementById("historySection").style.display = "none";
+        document.getElementById("formSection").style.display = "block";
+        renderPastTargetsBar();
+        if (cleanTarget) {
+          showStatus("success", "已為「" + cleanTarget + "」開啟新的功課（新編號：" + currentRecordId + "），不會覆蓋舊紀錄。");
+        } else {
+          showStatus("", "");
+        }
+        document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
+      }
+
       function renderTargetStats(selectedTarget) {
         const card = document.getElementById("targetStatsCard");
         if (!card) return;
@@ -1275,7 +1370,71 @@
         card.innerHTML =
           '<div class="target-stats-title">👤 對象回顧：「' + escapeHtml(selectedTarget) + '」</div>' +
           '<div>• 累計紀錄：<strong>' + matched.length + '</strong> 筆 ｜ 困擾度變化：<strong>' + escapeHtml(diffSummary) + '</strong></div>' +
-          '<div>• 最近一次（' + escapeHtml(latestDate || "近期") + '）：' + escapeHtml(latestThought) + '</div>';
+          '<div>• 最近一次（' + escapeHtml(latestDate || "近期") + '）：' + escapeHtml(latestThought) + '</div>' +
+          '<button type="button" class="new-with-target-btn" onclick="startNewFormWithTarget(\'' +
+          escapeHtml(selectedTarget).replace(/'/g, "&#39;") +
+          '\')">➕ 以此對象開新功課</button>';
+      }
+
+      function buildPlainTextSummary(item) {
+        const target = extractTargetNameFromItem(item) || "未填";
+        const dateStr = item.日期 || item.建立時間 || "未填";
+        const beforeScore = item.反轉前強度 !== "" && item.反轉前強度 !== undefined ? item.反轉前強度 + "分" : "未填";
+        const afterScore = item.反轉後強度 !== "" && item.反轉後強度 !== undefined ? item.反轉後強度 + "分" : "未填";
+        const lines = [
+          "【批評鄰人・反轉功課摘要】",
+          "日期：" + dateStr,
+          "對象：" + target,
+          "原始念頭：" + (item.原始念頭 || "—"),
+          "困擾度：" + beforeScore + " → " + afterScore,
+          "情緒變化：" + (item.反轉前情緒 || "—") + " → " + (item.反轉後情緒 || "—"),
+          "反轉一（轉向對方）：" + (item.反轉1 || "—"),
+          "反轉二（轉向自己）：" + (item.反轉2 || "—"),
+          "反轉三（轉成相反）：" + (item.反轉3 || "—"),
+          "反轉心得：" + (item.反轉心得 || "—")
+        ];
+        return lines.join("\n");
+      }
+
+      async function copyRecordSummary(idx, feedbackId) {
+        const item = historyCache[idx];
+        if (!item) return;
+        const text = buildPlainTextSummary(item);
+        const feedbackEl = document.getElementById(feedbackId);
+
+        function showCopiedHint(msg) {
+          if (!feedbackEl) return;
+          feedbackEl.textContent = msg;
+          setTimeout(function() {
+            if (feedbackEl) feedbackEl.textContent = "";
+          }, 2400);
+        }
+
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            await navigator.clipboard.writeText(text);
+            showCopiedHint("✅ 已複製摘要");
+            return;
+          }
+        } catch (e) {}
+
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (ok) {
+            showCopiedHint("✅ 已複製摘要");
+            return;
+          }
+        } catch (e) {}
+
+        showCopiedHint("⚠️ 無法自動複製，請展開內容手動選取");
       }
 
       function selectPastTargetName(name) {
@@ -2121,6 +2280,8 @@
           const afterScore = item.反轉後強度 !== "" ? item.反轉後強度 + "分" : "未填";
           const targetDisplay = extractTargetNameFromItem(item) || "未填";
           const insightPreview = formatInsightPreview(item.反轉心得);
+          const copyFeedbackId = "copyFeedback_" + realIdx;
+          const escapedTargetForJs = escapeHtml(targetDisplay).replace(/'/g, "&#39;");
 
           return (
             '<div class="history-card">' +
@@ -2139,11 +2300,18 @@
                 '<button type="button" class="edit-record-btn" onclick="editHistoryRecord(' + realIdx + ')">' +
                   '✏️ 編輯此筆' +
                 '</button>' +
+                (targetDisplay !== "未填"
+                  ? '<button type="button" class="followup-btn" onclick="startNewFormWithTarget(\'' + escapedTargetForJs + '\')">➕ 以此對象開新功課</button>'
+                  : '') +
                 '<button type="button" class="detail-btn" onclick="toggleDetail(' + realIdx + ')">' +
                   '展開／收合完整內容' +
                 '</button>' +
               '</div>' +
               '<div id="detail_' + realIdx + '" class="detail-box">' +
+                '<div>' +
+                  '<button type="button" class="copy-summary-btn" onclick="copyRecordSummary(' + realIdx + ', \'' + copyFeedbackId + '\')">📋 複製純文字摘要</button>' +
+                  '<span id="' + copyFeedbackId + '" class="copy-feedback"></span>' +
+                '</div>' +
                 '<div class="reverse-summary-box">' +
                   '<div><strong>🔍 轉念對照：</strong>' + escapeHtml(item.原始念頭 || "—") + '（' + escapeHtml(beforeScore) + ' → ' + escapeHtml(afterScore) + '）</div>' +
                   '<div><strong>反轉一：</strong>' + escapeHtml(item.反轉1 || "—") + '</div>' +
