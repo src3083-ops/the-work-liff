@@ -17,6 +17,7 @@
       margin: 0;
       padding: 16px;
       color: #34483c;
+      -webkit-text-size-adjust: 100%;
     }
 
     .container {
@@ -40,7 +41,7 @@
       color: #2c5e45;
       margin-top: 26px;
       margin-bottom: 10px;
-      scroll-margin-top: 16px;
+      scroll-margin-top: 60px;
     }
 
     h3 {
@@ -132,6 +133,7 @@
       font-size: 17px;
       font-weight: bold;
       cursor: pointer;
+      touch-action: manipulation;
       transition: opacity 0.2s ease, background-color 0.2s ease;
     }
 
@@ -143,6 +145,7 @@
     .primary {
       background: #36845e;
       color: white;
+      scroll-margin-top: 72px;
     }
 
     .primary:hover:not(:disabled) {
@@ -183,7 +186,7 @@
     .jump-btn {
       width: auto;
       display: inline-block;
-      padding: 5px 10px;
+      padding: 6px 11px;
       margin: 0;
       font-size: 12.5px;
       font-weight: bold;
@@ -207,7 +210,7 @@
     .pick-btn {
       width: auto;
       display: inline-block;
-      padding: 6px 11px;
+      padding: 7px 12px;
       margin: 0;
       font-size: 13px;
       font-weight: bold;
@@ -447,6 +450,48 @@
       color: #888;
       margin-top: 24px;
       line-height: 1.8;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+
+      .container {
+        margin: 8px auto;
+        padding: 20px 14px;
+        border-radius: 14px;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+
+      h2 {
+        font-size: 18px;
+        scroll-margin-top: 56px;
+      }
+
+      .jump-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      .jump-nav::-webkit-scrollbar {
+        display: none;
+      }
+
+      .jump-btn {
+        flex: 0 0 auto;
+        padding: 6px 10px;
+      }
+
+      .pick-btn {
+        padding: 8px 12px;
+        font-size: 13.5px;
+      }
     }
   </style>
 </head>
@@ -900,11 +945,21 @@
       let submitCount = 0;
       let currentRecordId = "";
       let isEditingHistory = false;
+      let hasUnsavedChanges = false;
 
       window.onerror = function(msg) {
         const badge = document.getElementById("userBadge");
         if (badge) badge.textContent = "⚠️ 程式錯誤：" + msg;
       };
+
+      window.addEventListener("beforeunload", function(e) {
+        const formSec = document.getElementById("formSection");
+        const isFormVisible = formSec && formSec.style.display !== "none";
+        if (isFormVisible && hasUnsavedChanges) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
 
       function scrollToSection(id) {
         const el = document.getElementById(id);
@@ -998,6 +1053,7 @@
       }
 
       function onFormEdited() {
+        hasUnsavedChanges = true;
         const saveBtn = document.getElementById("saveBtn");
         if (saveBtn && !saveBtn.disabled && (submitCount > 0 || isEditingHistory)) {
           saveBtn.textContent = "💾 更新此筆功課";
@@ -1272,6 +1328,15 @@
         return DRAFT_KEY_PREFIX + (currentUser.userId || "default");
       }
 
+      function hasSavedDraftInStorage() {
+        try {
+          if (typeof localStorage === "undefined") return false;
+          return Boolean(localStorage.getItem(getDraftStorageKey()));
+        } catch (e) {
+          return false;
+        }
+      }
+
       function saveDraft() {
         try {
           if (typeof localStorage === "undefined") return;
@@ -1351,6 +1416,7 @@
           currentRecordId = pendingDraftRecordId;
         }
         isEditingHistory = pendingDraftIsEditing;
+        hasUnsavedChanges = true;
         updateEditBanner();
         updateQuestionFlow();
         updateScoreComparison();
@@ -1361,6 +1427,7 @@
 
       function discardDraft() {
         clearDraft();
+        hasUnsavedChanges = false;
       }
 
       function getTargetNameValue() {
@@ -1629,6 +1696,7 @@
 
         currentRecordId = String(item["紀錄編號"] || "").trim() || generateRecordId();
         isEditingHistory = true;
+        hasUnsavedChanges = false;
         submitCount = 1;
         updateEditBanner();
         updateQuestionFlow();
@@ -1653,12 +1721,14 @@
 
       function cancelEditMode() {
         isEditingHistory = false;
+        hasUnsavedChanges = false;
         submitCount = 0;
         currentRecordId = "";
         FIELD_IDS.forEach(function(id) {
           const el = document.getElementById(id);
           if (el) el.value = "";
         });
+        clearDraft();
         updateEditBanner();
         updateScoreComparison();
         const saveBtn = document.getElementById("saveBtn");
@@ -1671,10 +1741,18 @@
       }
 
       function goHome() {
+        const hadDraft = hasSavedDraftInStorage();
         document.getElementById("formSection").style.display = "none";
         document.getElementById("historySection").style.display = "none";
         document.getElementById("homeButtons").style.display = "block";
         showStatus("", "");
+        if (hadDraft) {
+          setBadgeText(
+            (currentUser.userId && currentUser.userId !== "guest_browser" && currentUser.userId !== "liff_error")
+              ? ("🟢 LINE 登入身分：" + (currentUser.displayName || "已登入使用者") + "（有暫存草稿）")
+              : (document.getElementById("userBadge").textContent + "（有暫存草稿）")
+          );
+        }
         document.getElementById("topContainer").scrollIntoView({ behavior: "smooth" });
       }
 
@@ -1742,6 +1820,7 @@
           });
 
           submitCount += 1;
+          hasUnsavedChanges = false;
           updateEditBanner();
           clearDraft();
           saveBtn.disabled = false;
@@ -1773,6 +1852,7 @@
           if (el) el.value = "";
         });
         submitCount = 0;
+        hasUnsavedChanges = false;
         isEditingHistory = false;
         currentRecordId = generateRecordId();
         updateEditBanner();
