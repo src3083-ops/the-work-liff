@@ -292,6 +292,11 @@
       background: #dceee3;
     }
 
+    .custom-emotion-btn {
+      background: #f3f8f5;
+      border-style: dashed;
+    }
+
     .target-hint {
       font-size: 12.5px;
       color: #6b7d72;
@@ -742,8 +747,8 @@
       </div>
 
       <label for="情緒">我的情緒</label>
-      <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入">
-      <div class="pick-bar" aria-label="快速選取第一題情緒">
+      <input type="text" id="情緒" placeholder="可點選下方情緒，或自行輸入（可用、或空白分隔多個）" onblur="captureCustomEmotionsFromInput()">
+      <div class="pick-bar" id="emotionPickBar" aria-label="快速選取第一題情緒">
         <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '生氣')">生氣</button>
         <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '失望')">失望</button>
         <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '委屈')">委屈</button>
@@ -753,6 +758,7 @@
         <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '煩躁')">煩躁</button>
         <button type="button" class="pick-btn" onclick="appendEmotion('情緒', '憤怒')">憤怒</button>
       </div>
+      <div class="pick-bar" id="customEmotionBar" aria-label="自訂新增情緒快速選取" style="display:none;"></div>
 
       <label for="批評原因">因為……</label>
       <div class="pick-bar" aria-label="帶入因為與對象姓名">
@@ -1087,6 +1093,8 @@
       const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwlwPiUTYC-5pzIQJ1-kudg-DX0TfFirIDvq3jvzu8OkwtHyVJzMK9Gb-b4eEQXS-_s/exec";
       const DRAFT_KEY_PREFIX = "the_work_draft_v1_";
       const KNOWN_TARGETS_KEY_PREFIX = "the_work_known_targets_v1_";
+      const CUSTOM_EMOTIONS_KEY_PREFIX = "the_work_custom_emotions_v1_";
+      const DEFAULT_EMOTIONS = ["生氣", "失望", "委屈", "困惑", "受傷", "傷心", "煩躁", "憤怒"];
 
       const FIELD_IDS = [
         "對象姓名",
@@ -1158,6 +1166,119 @@
           e.returnValue = "";
         }
       });
+
+      function getCustomEmotionsStorageKey() {
+        return CUSTOM_EMOTIONS_KEY_PREFIX + (currentUser.userId || "default");
+      }
+
+      function readStoredCustomEmotions() {
+        try {
+          if (typeof localStorage === "undefined") return [];
+          const raw = localStorage.getItem(getCustomEmotionsStorageKey());
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function writeStoredCustomEmotions(words) {
+        try {
+          if (typeof localStorage === "undefined") return;
+          localStorage.setItem(getCustomEmotionsStorageKey(), JSON.stringify(words));
+        } catch (e) {}
+      }
+
+      function splitEmotionTokens(rawText) {
+        if (!rawText) return [];
+        return String(rawText)
+          .split(/[、,，\n\r\s]+/)
+          .map(function(s) { return s.trim(); })
+          .filter(Boolean);
+      }
+
+      function getUniqueCustomEmotions() {
+        const defaultSet = {};
+        DEFAULT_EMOTIONS.forEach(function(w) { defaultSet[w] = true; });
+
+        const seen = {};
+        const result = [];
+
+        function addIfNew(word) {
+          const clean = word ? String(word).trim() : "";
+          if (!clean || defaultSet[clean] || seen[clean]) return;
+          seen[clean] = true;
+          result.push(clean);
+        }
+
+        readStoredCustomEmotions().forEach(addIfNew);
+
+        historyCache.forEach(function(item) {
+          if (!item || typeof item !== "object") return;
+          const rawEmotion = item["情緒"] || item["事件情境"] || "";
+          splitEmotionTokens(rawEmotion).forEach(addIfNew);
+        });
+
+        const currentEmotionInput = document.getElementById("情緒");
+        if (currentEmotionInput && currentEmotionInput.value) {
+          splitEmotionTokens(currentEmotionInput.value).forEach(addIfNew);
+        }
+
+        return result;
+      }
+
+      function renderCustomEmotionsBar() {
+        const bar = document.getElementById("customEmotionBar");
+        if (!bar) return;
+        const customList = getUniqueCustomEmotions();
+        if (customList.length === 0) {
+          bar.style.display = "none";
+          bar.innerHTML = "";
+          return;
+        }
+        bar.style.display = "flex";
+        bar.innerHTML = customList.map(function(word) {
+          const escaped = escapeHtml(word).replace(/'/g, "&#39;");
+          return (
+            '<button type="button" class="pick-btn custom-emotion-btn" onclick="appendEmotion(\'情緒\', \'' +
+            escaped +
+            '\')">＋ ' +
+            escapeHtml(word) +
+            '</button>'
+          );
+        }).join("");
+      }
+
+      function captureCustomEmotionsFromInput() {
+        const el = document.getElementById("情緒");
+        if (!el) return;
+        const tokens = splitEmotionTokens(el.value);
+        if (tokens.length === 0) return;
+
+        const defaultSet = {};
+        DEFAULT_EMOTIONS.forEach(function(w) { defaultSet[w] = true; });
+
+        const existing = readStoredCustomEmotions();
+        const seen = {};
+        existing.forEach(function(w) {
+          if (w && !defaultSet[w]) seen[w] = true;
+        });
+
+        let changed = false;
+        tokens.forEach(function(t) {
+          if (!defaultSet[t] && !seen[t]) {
+            seen[t] = true;
+            existing.push(t);
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          writeStoredCustomEmotions(existing);
+        }
+        renderCustomEmotionsBar();
+      }
 
       function scrollToSection(id) {
         const el = document.getElementById(id);
@@ -1333,6 +1454,7 @@
         }
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
         saveDraft();
       }
 
@@ -1461,6 +1583,7 @@
         updateQuestionFlow();
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
@@ -1650,6 +1773,7 @@
         if (!forceRefresh && historyLoadedOnce) {
           renderPastTargetsBar();
           populateHistoryTargetFilter();
+          renderCustomEmotionsBar();
           return historyCache;
         }
         historyLoadError = "";
@@ -1677,11 +1801,13 @@
 
         renderPastTargetsBar();
         populateHistoryTargetFilter();
+        renderCustomEmotionsBar();
         return historyCache;
       }
 
       async function ensurePastTargetsLoaded() {
         renderPastTargetsBar();
+        renderCustomEmotionsBar();
         if (historyLoadedOnce) {
           return;
         }
@@ -1753,6 +1879,7 @@
             setBadgeText("🌐 外部瀏覽器模式（可直接填寫，或點下方按鈕登入 LINE）");
             setLoginButtonVisible(false);
             renderPastTargetsBar();
+            renderCustomEmotionsBar();
             return;
           }
 
@@ -1771,6 +1898,7 @@
             setBadgeText("🌐 外部瀏覽器模式（目前為訪客模式）");
             setLoginButtonVisible(true);
             renderPastTargetsBar();
+            renderCustomEmotionsBar();
             return;
           }
 
@@ -1781,12 +1909,14 @@
           setBadgeText("⚠️ 身分未取得：" + msg);
           setLoginButtonVisible(!liffReady);
           renderPastTargetsBar();
+          renderCustomEmotionsBar();
         }
       }
 
       window.addEventListener("DOMContentLoaded", function() {
         initDraftListeners();
         renderPastTargetsBar();
+        renderCustomEmotionsBar();
         updateScoreComparison();
         updateFormProgress();
         initLiffSafe();
@@ -1897,6 +2027,7 @@
         updateQuestionFlow();
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
         const banner = document.getElementById("draftBanner");
         if (banner) banner.style.display = "none";
         showStatus("success", "已還原上次暫存的草稿。");
@@ -2153,6 +2284,7 @@
         updateQuestionFlow();
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
         checkDraft();
         ensurePastTargetsLoaded();
         showStatus("", "");
@@ -2172,6 +2304,7 @@
           }
         });
 
+        captureCustomEmotionsFromInput();
         currentRecordId = String(item["紀錄編號"] || "").trim() || generateRecordId();
         isEditingHistory = true;
         hasUnsavedChanges = false;
@@ -2211,6 +2344,7 @@
         updateEditBanner();
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
         saveBtn.disabled = false;
@@ -2288,6 +2422,7 @@
         try {
           const data = collectFormData();
           rememberTargetName(data["對象姓名"]);
+          captureCustomEmotionsFromInput();
           saveBtn.disabled = true;
           saveBtn.textContent = isUpdate ? "⏳ 正在覆蓋更新，請稍候……" : "⏳ 正在儲存，請稍候……";
           showStatus("", "");
@@ -2341,6 +2476,7 @@
         updateQuestionFlow();
         updateScoreComparison();
         updateFormProgress();
+        renderCustomEmotionsBar();
 
         const saveBtn = document.getElementById("saveBtn");
         const resetBtn = document.getElementById("resetBtn");
